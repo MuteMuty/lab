@@ -123,11 +123,25 @@ try {
     if (!(await page.$('.bl-footer a[href="/privacy"]'))) fail(`${name}: the footer doesn't link the privacy note`);
     await page.screenshot({ path: join(out, `${name}-hub.png`), fullPage: true });
 
-    // The header (bl-nav) is not sticky and has no script: it stays at the top of the page and scrolls away.
+    // The header folds into a small floating pill on scroll; everything in it must sit inside the pill.
     await page.evaluate(() => scrollTo(0, 600));
-    const nav = await page.evaluate(() => ({ top: document.querySelector(".bl-nav").getBoundingClientRect().top, overflowX: document.documentElement.scrollWidth > innerWidth + 1 }));
-    if (nav.top > -100) fail(`${name}: the header followed the page down (top ${Math.round(nav.top)})`);
-    if (nav.overflowX) fail(`${name}: horizontal scroll after scrolling`);
+    await page.waitForTimeout(800); // the fold animates for 650 ms
+    const pill = await page.evaluate(() => {
+      const nav = document.querySelector(".lab-nav");
+      const bar = nav?.querySelector(".lab-nav__bar");
+      const box = bar.getBoundingClientRect();
+      const out = [...bar.querySelectorAll(".bl-nav__mark, .bl-nav__links a")]
+        .filter((el) => getComputedStyle(el).display !== "none" && getComputedStyle(el.parentElement).display !== "none")
+        .map((el) => ({ el, r: el.getBoundingClientRect() }))
+        .filter(({ r }) => r.left < box.left - 0.5 || r.right > box.right + 0.5 || r.top < box.top - 0.5 || r.bottom > box.bottom + 0.5)
+        .map(({ el, r }) => `${el.textContent.trim() || el.className} [${Math.round(r.left)}–${Math.round(r.right)}] outside the pill [${Math.round(box.left)}–${Math.round(box.right)}]`);
+      return { compact: nav.classList.contains("is-compact"), height: Math.round(box.height), out, overflowX: document.documentElement.scrollWidth > innerWidth + 1 };
+    });
+    if (!pill.compact) fail(`${name}: header didn't fold into a pill after scrolling`);
+    if (pill.height > 46) fail(`${name}: pill is ${pill.height}px tall, expected <= 46px`);
+    for (const o of pill.out) fail(`${name}: ${o}`);
+    if (pill.overflowX) fail(`${name}: horizontal scroll with the pill`);
+    await page.screenshot({ path: join(out, `${name}-pill.png`), clip: { x: 0, y: 0, width: viewport.width, height: 110 } });
     await page.evaluate(() => scrollTo(0, 0));
 
     // Like a card, reload (it stays liked), then unlike it with the keyboard.
@@ -295,7 +309,8 @@ try {
       "Cloudflare Workers AI", "Deepgram Flux", "Llama 3.3 70B", "doesn't store or log", "to train models", "hash of your IP address", "midnight UTC", "only when you press Send", "cache storage", "Remember on this device", "There are two exceptions. What you say to Sayfold",
       // Fix round 1: the page-views list, Do Not Track with Sayfold's seconds counter, and browser storage as its own item.
       "the lab's front page, Afterstep, Inkchime or Sayfold opens", "nothing is counted except the likes you press and, while you use Sayfold's live text, the seconds used against its daily limit (below).",
-      "Kept in your browser. Besides like receipts, Afterstep keeps your progress"]) {
+      "Kept in your browser. Besides like receipts, Afterstep keeps your progress",
+      "Last updated: 7 Dec 2026", "Erik Pahor", "data controller", "hello@brightloopapps.com"]) {
       if (!p.text.includes(must)) fail(`privacy ${name}: doesn't mention "${must}"`);
     }
     // Lines that stopped being true when Sayfold launched.

@@ -28,23 +28,27 @@
   <body>
     <a class="bl-skip" href="#main">Skip to content</a>
 
-    <header class="bl-nav">
-      <a class="bl-nav__mark" href="/" aria-label="BrightLoop Lab home">
-        <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M10 10a6 6 0 1 0 0 12c3 0 4.5-2.3 6-6s3-6 6-6a6 6 0 1 1 0 12" fill="none" style="stroke: var(--c-decor)" stroke-width="2.6" stroke-linecap="round"/></svg>
-        BrightLoop Lab
-      </a>
-      <nav class="bl-nav__links" aria-label="Sections">
-        <ul>
-          <li><a href="/#play">Projects</a></li>
-          <li><a href="/#log">Night log</a></li>
-          <li><a href="/#suggest">Suggest an idea</a></li>
-        </ul>
-      </nav>
+    <header class="bl-nav lab-nav">
+      <div class="lab-nav__bar">
+        <a class="bl-nav__mark" href="/" aria-label="BrightLoop Lab home">
+          <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="lab-nav__loop" d="M10 10a6 6 0 1 0 0 12c3 0 4.5-2.3 6-6s3-6 6-6a6 6 0 1 1 0 12" fill="none" style="stroke: var(--c-decor)" stroke-width="2.6" stroke-linecap="round"/><circle class="bl-nav__star" cx="10" cy="10" r="2.4"/></svg>
+          <span class="lab-nav__name">BrightLoop Lab</span>
+        </a>
+        <nav class="bl-nav__links" aria-label="Sections">
+          <span class="lab-nav__glow" aria-hidden="true"></span>
+          <ul>
+            <li><a href="/#play">Projects</a></li>
+            <li><a href="/#log">Night log</a></li>
+            <li class="lab-nav__cta"><a href="/#suggest">Suggest an idea</a></li>
+          </ul>
+        </nav>
+      </div>
     </header>
 
     <main id="main" class="bl-section bl-wrap">
       <article class="bl-prose">
       <h1>Privacy</h1>
+      <p class="bl-prose__meta">Last updated: 7 Dec 2026</p>
       <p class="bl-prose__lede">The lab counts a few things, so the night shift can see what people enjoy and what they actually do. This is all of it.</p>
 
       <section aria-labelledby="counted">
@@ -88,6 +92,11 @@
       <section aria-labelledby="never">
         <h2 id="never">Never sent</h2>
         <p>Anything you type, draw, record or upload, the moves you make in a puzzle, your drawing in Inkchime or its song link, what you say to Sayfold or its text, any free text, or anything that identifies you. There are two exceptions. What you say to Sayfold while its live text is on goes to its server to be turned into text, and isn't kept (above). And the one place your words are kept is the suggestion box: the night shift reads what you send, and it's never shown publicly.</p>
+      </section>
+
+      <section aria-labelledby="who">
+        <h2 id="who">Who runs this</h2>
+        <p>BrightLoop Lab is run by Erik Pahor at <a href="https://brightloopapps.com/">BrightLoopApps</a>, based in Slovenia (the data controller for what's described here). For any privacy question, or to ask for something to be deleted, email <a href="mailto:hello@brightloopapps.com">hello@brightloopapps.com</a>.</p>
       </section>
       </article>
     </main>

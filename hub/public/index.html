@@ -28,18 +28,21 @@
   <body>
     <a class="bl-skip" href="#main">Skip to content</a>
 
-    <header class="bl-nav">
-      <a class="bl-nav__mark" href="/" aria-label="BrightLoop Lab home">
-        <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M10 10a6 6 0 1 0 0 12c3 0 4.5-2.3 6-6s3-6 6-6a6 6 0 1 1 0 12" fill="none" style="stroke: var(--c-decor)" stroke-width="2.6" stroke-linecap="round"/></svg>
-        BrightLoop Lab
-      </a>
-      <nav class="bl-nav__links" aria-label="Sections">
-        <ul>
-          <li><a href="#play">Projects</a></li>
-          <li><a href="#log">Night log</a></li>
-          <li><a href="#suggest">Suggest an idea</a></li>
-        </ul>
-      </nav>
+    <header class="bl-nav lab-nav">
+      <div class="lab-nav__bar">
+        <a class="bl-nav__mark" href="/" aria-label="BrightLoop Lab home">
+          <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="lab-nav__loop" d="M10 10a6 6 0 1 0 0 12c3 0 4.5-2.3 6-6s3-6 6-6a6 6 0 1 1 0 12" fill="none" style="stroke: var(--c-decor)" stroke-width="2.6" stroke-linecap="round"/><circle class="bl-nav__star" cx="10" cy="10" r="2.4"/></svg>
+          <span class="lab-nav__name">BrightLoop Lab</span>
+        </a>
+        <nav class="bl-nav__links" aria-label="Sections">
+          <span class="lab-nav__glow" aria-hidden="true"></span>
+          <ul>
+            <li><a href="#play">Projects</a></li>
+            <li><a href="#log">Night log</a></li>
+            <li class="lab-nav__cta"><a href="#suggest">Suggest an idea</a></li>
+          </ul>
+        </nav>
+      </div>
     </header>
 
     <main id="main">

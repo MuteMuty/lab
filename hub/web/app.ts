@@ -1,6 +1,7 @@
 // Renders the hub from /data/*.json, adds like counts when they're available, and runs the suggestion form.
-// Bundled with receipts.ts into public/app.js at build time (see wrangler.jsonc). Usage events
+// Bundled with nav.ts and receipts.ts into public/app.js at build time (see wrangler.jsonc). Usage events
 // go through the shared analytics script, loaded once the page is idle (analytics/load.ts).
+import "./nav.ts";
 import * as store from "./receipts.ts";
 import { loadAnalytics, track } from "./analytics/load.ts";
 import { PROJECT, EVENTS } from "./analytics-events.ts";
