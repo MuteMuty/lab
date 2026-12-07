@@ -1,0 +1,8 @@
+_bl/tools/
+_bl/manifest.json
+# Apple badge artwork stays off the live site until an app is on the App Store
+# (Apple licence; not accepted yet).
+_bl/badges/app-store-*
+_bl/badges/mac-app-store-*
+.DS_Store
+**/.DS_Store
