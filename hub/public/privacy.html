@@ -3,33 +3,49 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Privacy at BrightLoop Lab</title>
+    <title>BrightLoop Lab: privacy</title>
     <meta name="description" content="What BrightLoop Lab counts, how, what Sayfold's live text sends to be turned into text, and what is never sent. No cookies, hosted in the EU." />
-    <meta name="theme-color" content="#1c1733" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#f5f1f8" media="(prefers-color-scheme: light)" />
+    <link rel="canonical" href="https://lab.brightloopapps.com/privacy" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="BrightLoop Lab" />
+    <meta property="og:url" content="https://lab.brightloopapps.com/privacy" />
+    <meta property="og:title" content="BrightLoop Lab: privacy" />
+    <meta property="og:description" content="What BrightLoop Lab counts, how, what Sayfold's live text sends to be turned into text, and what is never sent. No cookies, hosted in the EU." />
+    <meta property="og:image" content="https://lab.brightloopapps.com/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="BrightLoop Lab: small, original things to play with." />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" href="/fonts/BricolageGrotesque-var.woff2" as="font" type="font/woff2" crossorigin />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f5f1f8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1c1733" media="(prefers-color-scheme: dark)" />
+    <link rel="preload" href="/_bl/fonts/BricolageGrotesque-var.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/_bl/bl.css" />
+    <link rel="stylesheet" href="/_bl/theme.css" />
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
-    <!-- The hub's header without its script: it stays at the top instead of folding into a pill. -->
-    <header class="nav nav--static">
-      <div class="nav__inner">
-        <a class="wordmark" href="/" aria-label="BrightLoop Lab home">
-          <svg class="mark" viewBox="0 0 40 24" aria-hidden="true" focusable="false"><path class="mark__loop" d="M12 4a8 8 0 1 0 0 16c4 0 6-3 8-8s4-8 8-8a8 8 0 1 1 0 16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle class="mark__point" cx="12" cy="4" r="2.6"/></svg>
-          <span class="wordmark__text">BrightLoop Lab</span>
-        </a>
-        <nav class="nav__links" aria-label="Sections">
-          <a href="/#play">Projects</a>
-          <a href="/#log">Night log</a>
-        </nav>
-        <a class="nav__cta" href="/#suggest">Suggest an idea</a>
-      </div>
+    <a class="bl-skip" href="#main">Skip to content</a>
+
+    <header class="bl-nav">
+      <a class="bl-nav__mark" href="/" aria-label="BrightLoop Lab home">
+        <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M10 10a6 6 0 1 0 0 12c3 0 4.5-2.3 6-6s3-6 6-6a6 6 0 1 1 0 12" fill="none" style="stroke: var(--c-decor)" stroke-width="2.6" stroke-linecap="round"/></svg>
+        BrightLoop Lab
+      </a>
+      <nav class="bl-nav__links" aria-label="Sections">
+        <ul>
+          <li><a href="/#play">Projects</a></li>
+          <li><a href="/#log">Night log</a></li>
+          <li><a href="/#suggest">Suggest an idea</a></li>
+        </ul>
+      </nav>
     </header>
 
-    <main class="note">
+    <main id="main" class="bl-section bl-wrap">
+      <article class="bl-prose">
       <h1>Privacy</h1>
-      <p class="lede">The lab counts a few things, so the night shift can see what people enjoy and what they actually do. This is all of it.</p>
+      <p class="bl-prose__lede">The lab counts a few things, so the night shift can see what people enjoy and what they actually do. This is all of it.</p>
 
       <section aria-labelledby="counted">
         <h2 id="counted">What's counted</h2>
@@ -73,10 +89,17 @@
         <h2 id="never">Never sent</h2>
         <p>Anything you type, draw, record or upload, the moves you make in a puzzle, your drawing in Inkchime or its song link, what you say to Sayfold or its text, any free text, or anything that identifies you. There are two exceptions. What you say to Sayfold while its live text is on goes to its server to be turned into text, and isn't kept (above). And the one place your words are kept is the suggestion box: the night shift reads what you send, and it's never shown publicly.</p>
       </section>
+      </article>
     </main>
 
-    <footer class="foot">
-      <p>Made by <a href="https://github.com/MuteMuty">Erik Pahor</a> at BrightLoop Lab. <a href="https://brightloopapps.com/">BrightLoopApps</a> · <a href="/privacy" aria-current="page">Privacy</a></p>
+    <footer class="bl-footer">
+      <div class="bl-wrap">
+        <p>Made by <a href="https://github.com/MuteMuty">Erik Pahor</a> at <a href="https://lab.brightloopapps.com/">BrightLoop Lab</a>.</p>
+        <nav aria-label="Links">
+          <a href="https://brightloopapps.com/">BrightLoopApps</a>
+          <a href="/privacy" aria-current="page">Privacy</a>
+        </nav>
+      </div>
     </footer>
   </body>
 </html>

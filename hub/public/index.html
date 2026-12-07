@@ -5,10 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>BrightLoop Lab: small, original things to play with</title>
     <meta name="description" content="Small, original games and toys to play with in your browser, built and playtested by a night shift of agents." />
-    <meta name="theme-color" content="#1c1733" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#f5f1f8" media="(prefers-color-scheme: light)" />
     <link rel="canonical" href="https://lab.brightloopapps.com/" />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="BrightLoop Lab" />
     <meta property="og:url" content="https://lab.brightloopapps.com/" />
     <meta property="og:title" content="BrightLoop Lab" />
     <meta property="og:description" content="Small, original things to play with, built and playtested by a night shift of agents." />
@@ -18,68 +17,90 @@
     <meta property="og:image:alt" content="BrightLoop Lab: small, original things to play with." />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" href="/fonts/BricolageGrotesque-var.woff2" as="font" type="font/woff2" crossorigin />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f5f1f8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1c1733" media="(prefers-color-scheme: dark)" />
+    <link rel="preload" href="/_bl/fonts/BricolageGrotesque-var.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/_bl/bl.css" />
+    <link rel="stylesheet" href="/_bl/theme.css" />
     <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/_bl/components/motion.js"></script>
   </head>
   <body>
-    <header class="nav">
-      <div class="nav__inner">
-        <a class="wordmark" href="/" aria-label="BrightLoop Lab home">
-          <svg class="mark" viewBox="0 0 40 24" aria-hidden="true" focusable="false"><path class="mark__loop" d="M12 4a8 8 0 1 0 0 16c4 0 6-3 8-8s4-8 8-8a8 8 0 1 1 0 16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle class="mark__point" cx="12" cy="4" r="2.6"/></svg>
-          <span class="wordmark__text">BrightLoop Lab</span>
-        </a>
-        <nav class="nav__links" aria-label="Sections">
-          <span class="nav__glow" aria-hidden="true"></span>
-          <a href="#play">Projects</a>
-          <a href="#log">Night log</a>
-        </nav>
-        <a class="nav__cta" href="#suggest">Suggest an idea</a>
-      </div>
+    <a class="bl-skip" href="#main">Skip to content</a>
+
+    <header class="bl-nav">
+      <a class="bl-nav__mark" href="/" aria-label="BrightLoop Lab home">
+        <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M10 10a6 6 0 1 0 0 12c3 0 4.5-2.3 6-6s3-6 6-6a6 6 0 1 1 0 12" fill="none" style="stroke: var(--c-decor)" stroke-width="2.6" stroke-linecap="round"/></svg>
+        BrightLoop Lab
+      </a>
+      <nav class="bl-nav__links" aria-label="Sections">
+        <ul>
+          <li><a href="#play">Projects</a></li>
+          <li><a href="#log">Night log</a></li>
+          <li><a href="#suggest">Suggest an idea</a></li>
+        </ul>
+      </nav>
     </header>
 
-    <main>
-      <section class="hero">
-        <h1>Small, original things to play with.</h1>
-        <p class="lede">On the nights the shift runs, what's here gets a little better, and sometimes something new gets made.</p>
-        <p class="shift" id="shift" aria-live="polite"></p>
+    <main id="main">
+      <section class="bl-section hero" aria-labelledby="hero-title">
+        <div class="bl-wrap">
+          <h1 class="bl-display" id="hero-title">Small, original things to play with.</h1>
+          <p class="bl-lead">On the nights the shift runs, what's here gets a little better, and sometimes something new gets made.</p>
+          <p class="shift" id="shift" aria-live="polite"></p>
+        </div>
       </section>
 
-      <section id="play" aria-labelledby="play-title">
-        <h2 id="play-title">Projects</h2>
+      <section id="play" class="bl-section" aria-labelledby="play-title">
+        <div class="bl-wrap">
+          <h2 class="bl-heading" id="play-title">Projects</h2>
+        </div>
         <ul class="projects" id="projects"></ul>
       </section>
 
-      <div class="two">
-        <section id="log" aria-labelledby="log-title">
-          <h2 id="log-title">Night log</h2>
-          <ol class="log" id="changelog"></ol>
-        </section>
-        <section aria-labelledby="next-title">
-          <h2 id="next-title">Coming up</h2>
-          <ul class="next" id="roadmap"></ul>
-        </section>
-      </div>
+      <section id="log" class="bl-section" aria-labelledby="log-title">
+        <div class="bl-wrap bl-block">
+          <h2 class="bl-heading" id="log-title">Night log</h2>
+          <div id="changelog"></div>
+        </div>
+      </section>
 
-      <section id="suggest" class="suggest" aria-labelledby="suggest-title">
-        <h2 id="suggest-title">Suggest something</h2>
-        <p>An idea for a new toy, or something to improve? The night shift reads every suggestion and builds the good ones. Suggestions aren't shown publicly.</p>
-        <form id="suggest-form" novalidate>
-          <label for="s-text">Your idea</label>
-          <textarea id="s-text" name="text" maxlength="500" rows="4" required placeholder="A game where you…"></textarea>
-          <div class="row">
-            <label for="s-project" class="inline">For</label>
-            <select id="s-project" name="project"><option value="">Something new</option></select>
-            <span class="count" id="s-count" aria-live="polite">0 / 500</span>
-          </div>
-          <div class="hp" aria-hidden="true"><label for="s-website">Leave this empty</label><input id="s-website" name="website" tabindex="-1" autocomplete="off" /></div>
-          <button type="submit">Send suggestion</button>
-          <p class="status" id="s-status" role="status"></p>
-        </form>
+      <section class="bl-section" aria-labelledby="next-title">
+        <div class="bl-wrap bl-block">
+          <h2 class="bl-heading" id="next-title">Coming up</h2>
+          <div id="roadmap"></div>
+        </div>
+      </section>
+
+      <section id="suggest" class="bl-section" aria-labelledby="suggest-title">
+        <div class="bl-wrap suggest">
+          <h2 class="bl-heading" id="suggest-title">Suggest something</h2>
+          <p class="bl-lead">An idea for a new toy, or something to improve? The night shift reads every suggestion and builds the good ones. Suggestions aren't shown publicly.</p>
+          <form id="suggest-form" novalidate>
+            <label for="s-text">Your idea</label>
+            <textarea id="s-text" name="text" maxlength="500" rows="4" required placeholder="A game where you…"></textarea>
+            <div class="row">
+              <label for="s-project" class="inline">For</label>
+              <select id="s-project" name="project"><option value="">Something new</option></select>
+              <span class="count" id="s-count" aria-live="polite">0 / 500</span>
+            </div>
+            <div class="hp" aria-hidden="true"><label for="s-website">Leave this empty</label><input id="s-website" name="website" tabindex="-1" autocomplete="off" /></div>
+            <button class="bl-button" type="submit">Send suggestion</button>
+            <p class="status" id="s-status" role="status"></p>
+          </form>
+        </div>
       </section>
     </main>
 
-    <footer class="foot">
-      <p>Made by <a href="https://github.com/MuteMuty">Erik Pahor</a> at BrightLoop Lab. <a href="https://brightloopapps.com/">BrightLoopApps</a> · <a href="/privacy">Privacy</a></p>
+    <footer class="bl-footer">
+      <div class="bl-wrap">
+        <p>Made by <a href="https://github.com/MuteMuty">Erik Pahor</a> at <a href="https://lab.brightloopapps.com/">BrightLoop Lab</a>.</p>
+        <nav aria-label="Links">
+          <a href="https://brightloopapps.com/">BrightLoopApps</a>
+          <a href="/privacy">Privacy</a>
+        </nav>
+      </div>
     </footer>
     <script type="module" src="/app.js"></script>
   </body>

@@ -1,7 +1,6 @@
 // Renders the hub from /data/*.json, adds like counts when they're available, and runs the suggestion form.
-// Bundled with nav.ts and receipts.ts into public/app.js at build time (see wrangler.jsonc). Usage events
+// Bundled with receipts.ts into public/app.js at build time (see wrangler.jsonc). Usage events
 // go through the shared analytics script, loaded once the page is idle (analytics/load.ts).
-import "./nav.ts";
 import * as store from "./receipts.ts";
 import { loadAnalytics, track } from "./analytics/load.ts";
 import { PROJECT, EVENTS } from "./analytics-events.ts";
@@ -37,42 +36,61 @@ async function render() {
     getJson<Project>("/data/projects.json"), getJson<Change>("/data/changelog.json"), getJson<RoadmapItem>("/data/roadmap.json"),
   ]);
 
-  const cards: Card[] = projects.map((p, i) => ({ p, i, li: el("li", {},
-    el("article", { className: "card" },
-      el("a", { href: p.url, tabIndex: -1, ariaHidden: "true" },
-        el("img", { src: p.preview, alt: "", loading: "lazy", width: 960, height: 600 })),
-      el("div", { className: "body" },
-        el("div", { className: "head" }, el("h3", {}, p.title)),
-        el("p", {}, p.tagline),
-        el("span", { className: "tech" }, (p.tech ?? []).join(", ")),
-        el("div", { className: "actions" },
-          el("a", { className: "btn primary", href: p.url }, cta(p)),
-          el("a", { className: "btn", href: `https://github.com/${p.repo}` }, "Source"))))) }));
+  // Each project is a feature row (bl-feature): name, one-liner, tech and its two links beside its framed
+  // preview (bl-shot). The rows alternate sides; flip() sets that again whenever the order changes.
+  const cards: Card[] = projects.map((p, i) => ({ p, i, li: el("li", { className: "card" },
+    el("article", { className: "bl-section" },
+      el("div", { className: "bl-wrap bl-feature" },
+        el("div", { className: "bl-feature__copy" },
+          el("div", { className: "head" }, el("h3", { className: "bl-title", id: `p-${p.name}` }, p.title)),
+          el("p", { className: "bl-lead" }, p.tagline),
+          el("p", { className: "tech" }, (p.tech ?? []).join(", ")),
+          el("p", { className: "actions" },
+            el("a", { className: "bl-button", href: p.url }, cta(p)),
+            el("a", { className: "bl-link", href: `https://github.com/${p.repo}` }, "Source"))),
+        el("div", { className: "bl-feature__media" },
+          el("a", { href: p.url, tabIndex: -1, ariaHidden: "true" },
+            el("figure", { className: "bl-shot" },
+              el("img", { src: p.preview, alt: "", loading: "lazy", width: 960, height: 600 }))))))) }));
+  for (const { p, li } of cards) {
+    const article = li.firstElementChild!;
+    article.setAttribute("aria-labelledby", `p-${p.name}`);
+    article.setAttribute("data-app", "lab");
+  }
   // Both links to a project (its preview and its Play or Try button, see projects.ts) count as opening it; see trackOpens().
   for (const { p, li } of cards) for (const a of li.querySelectorAll("a")) if (a.href === new URL(p.url).href) a.dataset.open = p.name;
   $("projects").replaceChildren(...cards.map((c) => c.li));
+  flip();
   likesReady.then((likes) => likes && showLikes(cards, likes));
 
   const select = $<HTMLSelectElement>("s-project");
   for (const p of projects) select.append(el("option", { value: p.name }, p.title));
 
+  // The night log and what's coming up: label and value rows (bl-facts), or one line when there's nothing.
+  const facts = (rows: [Node | string, ...(Node | string)[]][]) =>
+    el("dl", { className: "bl-facts" }, ...rows.map(([dt, ...dd]) => el("div", {}, el("dt", {}, dt), el("dd", {}, ...dd))));
+  const empty = (text: string) => el("p", { className: "empty" }, text);
+
   const log = $("changelog");
   if (changes.length) {
-    log.replaceChildren(...changes.slice(0, 12).map((c) => el("li", {},
+    log.replaceChildren(facts(changes.slice(0, 12).map((c) => [
       el("time", { dateTime: c.mergedAt }, day(c.mergedAt)),
-      el("span", {}, el("a", { href: c.url }, c.title), " ", el("span", { className: "proj" }, c.repo.split("/")[1] ?? c.repo)))));
+      el("a", { href: c.url }, c.title), " ", el("span", { className: "proj" }, c.repo.split("/")[1] ?? c.repo)])));
     const last = changes[0]!;
     $("shift").textContent = `Last night shift: ${day(last.mergedAt)}, shipped “${last.title}”`;
   } else {
-    log.replaceChildren(el("li", { className: "empty" }, "The first night shift hasn't shipped anything yet. Check back tomorrow morning."));
+    log.replaceChildren(empty("The first night shift hasn't shipped anything yet. Check back tomorrow morning."));
     $("shift").textContent = "The night shift starts at 02:00 Central European Time";
   }
 
-  $("roadmap").replaceChildren(...(roadmap.length
-    ? roadmap.slice(0, 8).map((i) => el("li", {},
-        el("a", { href: i.url }, i.title),
-        el("span", { className: "who" }, i.fromVisitor ? "Suggested by a visitor" : "On the list")))
-    : [el("li", { className: "empty" }, "Nothing queued. Suggest something below.")]));
+  $("roadmap").replaceChildren(roadmap.length
+    ? facts(roadmap.slice(0, 8).map((i) => [el("a", { href: i.url }, i.title), i.fromVisitor ? "Suggested by a visitor" : "On the list"]))
+    : empty("Nothing queued. Suggest something below."));
+}
+
+// Every second project row has its picture first (bl-feature--flip), counted in the order shown.
+function flip() {
+  [...$("projects").querySelectorAll(".bl-feature")].forEach((f, i) => f.classList.toggle("bl-feature--flip", i % 2 === 1));
 }
 
 // ── Likes: a heart and count on each card. The browser keeps its own receipts (see receipts.ts) so it can unlike.
@@ -93,6 +111,7 @@ function showLikes(cards: Card[], likes: Likes) {
   // Most liked this week first, then the newest launch.
   const order = [...cards].sort((a, b) => week(b) - week(a) || (b.p.launched ?? "").localeCompare(a.p.launched ?? "") || a.i - b.i);
   $("projects").append(...order.map((c) => c.li));
+  flip();
   const [top, next] = order;
   if (top && week(top) > 0 && (!next || week(top) > week(next))) {
     top.li.querySelector(".head h3")!.after(el("span", { className: "top" }, "Most liked"));

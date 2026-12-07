@@ -1,287 +1,84 @@
-/* Bricolage Grotesque (SIL OFL 1.1, see fonts/BricolageGrotesque-OFL.txt), served from this domain. */
-@font-face {
-  font-family: "Bricolage Grotesque";
-  src: url("/fonts/BricolageGrotesque-var.woff2") format("woff2");
-  font-weight: 500 800;
-  font-display: swap;
-}
+/* BrightLoop Lab: dusk to dawn. The lab works at night; the page is the view at first light.
+ * The page is built from the design system's parts (/_bl/bl.css) in the lab theme (/_bl/theme.css).
+ * This file holds only what no part does yet, in the theme's tokens: the dawn light at the top of
+ * the page, the night-shift line, the project rows' like buttons, and the suggestion form.
+ * (Design-system gaps, for a later version: a form part, a status-line part.) */
 
-/* BrightLoop Lab: dusk to dawn. The lab works at night; the page is the view at first light. */
-:root {
-  --bg: #1c1733;
-  --bg-deep: #141026;
-  --surface: #262043;
-  --ink: #f2eefb;
-  --ink-dim: #b3aacd;
-  --line: rgba(242, 238, 251, 0.14);
-  --dawn: #ffb38a;
-  --dawn-ink: #2a1a10;
-  --moon: #c9d4ff;
-  --ok: #9be3b8;
-  --bad: #ffa3a3;
-  --radius-lg: 22px;
-  --radius-sm: 10px;
-  --display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
-  --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  color-scheme: dark;
-}
-@media (prefers-color-scheme: light) {
-  :root {
-    --bg: #f5f1f8;
-    --bg-deep: #ebe4f1;
-    --surface: #ffffff;
-    --ink: #221c3a;
-    --ink-dim: #5d5578;
-    --line: rgba(34, 28, 58, 0.14);
-    --dawn: #b8431f;
-    --dawn-ink: #ffffff;
-    --moon: #4a56a8;
-    --ok: #1d7a45;
-    --bad: #b42323;
-    color-scheme: light;
-  }
-}
-
-* { box-sizing: border-box; }
-html { background: var(--bg-deep); scroll-padding-top: 5.5rem; }
-@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+/* The first light: a faint dawn in the top corner over the dusk, as before. */
 body {
-  margin: 0;
   min-height: 100dvh;
-  color: var(--ink);
-  font: 17px/1.55 var(--body);
   background:
-    radial-gradient(90% 60% at 85% -10%, color-mix(in srgb, var(--dawn) 22%, transparent), transparent 70%),
-    linear-gradient(180deg, var(--bg) 0%, var(--bg-deep) 100%);
+    radial-gradient(90% 60% at 85% -10%, color-mix(in srgb, var(--c-decor) 22%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--c-paper) 0%, var(--c-x-bg-deep) 100%);
   background-attachment: fixed;
 }
-a { color: inherit; text-underline-offset: 3px; }
-:focus-visible { outline: 2.5px solid var(--dawn); outline-offset: 3px; border-radius: 4px; }
+html { background: var(--c-x-bg-deep); } /* below the first screen, the dusk's end, as before */
 
-main, .foot { width: min(1080px, 100% - 32px); margin-inline: auto; }
-main { padding-top: 76px; } /* room for the fixed header */
-
-/* ── Header: a full-width bar at the top that folds into a floating pill once you scroll,
- * the same pattern as brightloopapps.com, in the lab's dusk colours. nav.js toggles
- * .is-compact, measures the pill from .nav__ghost (an invisible copy held in the compact
- * state), slides the highlight to the section you're reading and moves the bright point
- * along the loop as the page scrolls. The compact rules are written for both. */
-.nav {
-  --nav-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --nav-dur: 650ms;
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: 10;
-  display: flex;
-  justify-content: center;
-  pointer-events: none; /* the empty band either side of the pill stays clickable */
-}
-.nav__inner {
-  pointer-events: auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  width: min(1080px, 100% - 32px);
-  max-width: 100%;
-  padding: 18px 0;
-  border: 1px solid transparent;
-  border-radius: 999px;
-}
-.nav.is-ready { transition: padding var(--nav-dur) var(--nav-ease); }
-.nav.is-ready > .nav__inner {
-  transition-property: width, padding, gap, background-color, border-color, box-shadow;
-  transition-duration: var(--nav-dur);
-  transition-timing-function: var(--nav-ease);
-}
-.nav.is-compact { padding-top: 12px; }
-.nav.is-compact > .nav__inner,
-.nav__ghost > .nav__inner {
-  width: var(--pill-w, max-content);
-  max-width: calc(100% - 24px);
-  padding: 5px 5px 5px 9px;
-  gap: 4px;
-  background: color-mix(in srgb, var(--bg) 78%, transparent);
-  border-color: var(--line);
-  box-shadow: 0 1px 2px rgb(10 6 24 / 0.08), 0 14px 36px -14px rgb(10 6 24 / 0.45);
-  -webkit-backdrop-filter: blur(16px) saturate(1.5);
-  backdrop-filter: blur(16px) saturate(1.5);
-}
-.nav__ghost { --pill-w: max-content; position: absolute; top: 0; left: 0; visibility: hidden; pointer-events: none; }
-.nav__ghost > .nav__inner { max-width: none; }
-
-.wordmark { display: inline-flex; align-items: center; color: var(--ink); text-decoration: none; font: 800 1.15rem/1 var(--display); letter-spacing: -0.01em; white-space: nowrap; border-radius: 999px; }
-.wordmark__text {
-  display: inline-block;
-  max-width: 10em;
-  margin-left: 10px;
-  padding-block: 0.15em; /* room for descenders inside the clip */
-  overflow: hidden;
-  transition: max-width var(--nav-dur) var(--nav-ease), margin var(--nav-dur) var(--nav-ease), opacity 300ms ease-out;
-}
-.nav.is-compact > .nav__inner .wordmark__text,
-.nav__ghost .wordmark__text { max-width: 0; margin-left: 0; opacity: 0; }
-.mark { flex: none; width: 34px; height: 20px; overflow: visible; color: var(--dawn); }
-.mark__point { fill: var(--ink); stroke: var(--bg); stroke-width: 1.2; }
-/* Written for the ghost too: the pill is measured from it, so every compact rule must match. */
-.nav.is-compact > .nav__inner .mark,
-.nav__ghost .mark { margin-inline: 4px 6px; }
-
-.nav__links { position: relative; display: flex; align-items: center; margin-left: auto; }
-.nav__links a {
-  position: relative;
-  z-index: 1;
-  padding: 8px 14px;
-  border-radius: 999px;
-  color: var(--ink-dim);
-  font-size: 0.95rem;
-  font-weight: 500;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: color 200ms ease-out;
-}
-.nav__links a:hover, .nav__links a[aria-current] { color: var(--ink); }
-/* The highlight behind the current section, with a bright point beneath it. */
-.nav__glow {
-  position: absolute;
-  inset-block: 0;
-  left: 0;
-  width: var(--glow-w, 0);
-  transform: translateX(var(--glow-x, 0));
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--ink) 9%, transparent);
-  opacity: 0;
-  transition: transform 500ms var(--nav-ease), width 500ms var(--nav-ease), opacity 300ms ease-out;
-}
-.nav__glow::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--dawn); }
-.has-active > .nav__glow { opacity: 1; }
-
-.nav__cta {
-  color: var(--ink);
-  font-weight: 600;
-  white-space: nowrap;
-  padding: 8px 0;
-  border-radius: 999px;
-  text-underline-offset: 3px;
-  transition: padding var(--nav-dur) var(--nav-ease), font-size var(--nav-dur) var(--nav-ease), background-color 300ms ease-out, color 300ms ease-out;
-}
-.nav.is-compact > .nav__inner .nav__cta,
-.nav__ghost .nav__cta { padding-inline: 16px; margin-left: 4px; background: var(--dawn); color: var(--dawn-ink); font-size: 0.95rem; text-decoration: none; }
-.nav.is-compact > .nav__inner .nav__cta:hover { background: color-mix(in srgb, var(--dawn) 85%, var(--ink)); }
-
-@media (max-width: 720px) {
-  /* At the top a phone shows just the wordmark and the suggest link; the section
-     links arrive with the pill, which drops the suggest button to make room. */
-  .nav:not(.is-compact) > .nav__inner .nav__links { visibility: hidden; position: absolute; }
-  .nav.is-compact > .nav__inner .nav__cta,
-  .nav__ghost .nav__cta { display: none; }
-  .nav__links a { padding-inline: 12px; }
-}
-@media (max-width: 360px) {
-  /* The wordmark and the suggest link side by side need about 320px at full size: a little smaller fits 320px screens. */
-  .wordmark { font-size: 1rem; }
-  .nav__cta { font-size: 0.9rem; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .nav, .nav__inner, .wordmark__text, .nav__glow, .nav__cta { transition: none !important; }
-}
-
-.hero { padding: clamp(32px, 9vw, 96px) 0 clamp(28px, 6vw, 56px); max-width: 760px; }
-.hero h1 {
-  font: 800 clamp(2.5rem, 8.5vw, 5.2rem)/0.98 var(--display);
-  letter-spacing: -0.035em;
-  margin: 0 0 20px;
-}
-.lede { font-size: clamp(1.05rem, 2.6vw, 1.25rem); color: var(--ink-dim); max-width: 56ch; margin: 0; }
-.shift {
-  display: inline-flex; align-items: center; gap: 10px;
-  margin: 26px 0 0; padding: 8px 14px 8px 12px;
-  border: 1px solid var(--line); border-radius: 999px; font-size: 0.95rem;
-}
-.shift::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--moon); box-shadow: 0 0 0 4px color-mix(in srgb, var(--moon) 25%, transparent); }
+/* ── Hero ─────────────────────────────────────────────────────────────────── */
+.hero .bl-lead { max-width: var(--size-lead-app); margin-top: var(--space-lg); }
+.shift { margin-top: var(--space-lg); color: var(--c-ink-2); font-size: var(--text-small); }
 .shift:empty { display: none; }
 
-h2 { font: 800 1.6rem/1.1 var(--display); letter-spacing: -0.02em; margin: 0 0 18px; }
-section { margin-bottom: clamp(48px, 9vw, 88px); }
+/* ── Projects: one feature row each ───────────────────────────────────────── */
+.projects { margin: 0; padding: 0; list-style: none; }
+.projects .bl-feature__media > a { display: block; }
+.projects .bl-shot img { width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; }
+.projects .tech { color: var(--c-ink-2); font-size: var(--text-small); }
+.projects .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-lg); }
+.projects .bl-feature__copy > * + * { margin-top: var(--space-md); }
+.projects .bl-feature__copy > .actions { margin-top: var(--space-lg); }
 
-.projects { list-style: none; padding: 0; margin: 0; display: grid; gap: 22px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); }
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; display: flex; flex-direction: column; height: 100%; }
-.card img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; background: var(--bg-deep); }
-.card .body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
-.card h3 { font: 800 1.45rem/1.1 var(--display); margin: 0; letter-spacing: -0.015em; }
-.card p { margin: 0; color: var(--ink-dim); }
-.card .tech { font-size: 0.85rem; color: var(--ink-dim); }
-.card .actions { display: flex; gap: 10px; margin-top: auto; padding-top: 6px; }
-.btn { display: inline-flex; align-items: center; justify-content: center; padding: 10px 18px; border-radius: 999px; font-weight: 600; text-decoration: none; border: 1.5px solid var(--line); }
-.btn.primary { background: var(--dawn); color: var(--dawn-ink); border-color: var(--dawn); }
-
-/* Likes: added to the card's head row only once counts arrive, so without them the card looks as before. */
-.card .head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; }
-.card .head h3 { flex: 1 1 auto; min-width: 0; }
-.card .top { color: var(--ink-dim); font-size: 0.85rem; font-weight: 600; white-space: nowrap; }
+/* Likes: added to the row's head only once counts arrive, so without them the row looks as before. */
+.card .head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-xs) var(--space-sm); }
+.card .head h3 { flex: 0 1 auto; min-width: 0; }
+.card .top { color: var(--c-ink-2); font-size: var(--text-sm); font-weight: 600; white-space: nowrap; }
 .like {
-  display: inline-flex; align-items: center; gap: 6px;
-  min-height: 44px; padding: 8px 14px 8px 12px;
-  font: 600 0.95rem var(--body); font-variant-numeric: tabular-nums; color: var(--ink);
-  background: transparent; border: 1.5px solid var(--line); border-radius: 999px; cursor: pointer;
-  transition: border-color 200ms ease-out, background-color 200ms ease-out;
+  display: inline-flex; align-items: center; gap: var(--space-6);
+  min-height: var(--size-control);
+  padding: var(--space-xs) var(--space-14) var(--space-xs) var(--space-sm);
+  font: 600 var(--text-small) var(--font-body); font-variant-numeric: tabular-nums; color: var(--c-ink);
+  background: transparent; border: 1.5px solid var(--c-rule); border-radius: var(--radius-pill); cursor: pointer;
 }
-.like svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
-.like:hover { border-color: color-mix(in srgb, var(--dawn) 60%, var(--line)); }
-.like[aria-pressed="true"] { background: color-mix(in srgb, var(--dawn) 14%, transparent); border-color: color-mix(in srgb, var(--dawn) 55%, transparent); }
-.like[aria-pressed="true"] svg { fill: var(--dawn); stroke: var(--dawn); }
+.like svg { width: var(--space-18); height: var(--space-18); fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.like:hover { border-color: color-mix(in srgb, var(--c-decor) 60%, var(--c-rule)); }
+.like[aria-pressed="true"] { background: color-mix(in srgb, var(--c-decor) 14%, transparent); border-color: color-mix(in srgb, var(--c-decor) 55%, transparent); }
+.like[aria-pressed="true"] svg { fill: var(--c-decor); stroke: var(--c-decor); }
 .like[aria-busy="true"] { cursor: progress; }
-@media (prefers-reduced-motion: no-preference) {
-  .like.pop svg { animation: like-pop 320ms cubic-bezier(0.22, 1, 0.36, 1); }
-  @keyframes like-pop { 40% { transform: scale(1.3); } }
-}
-.card .like-note { flex-basis: 100%; margin: 0; color: var(--bad); font-size: 0.88rem; }
+.card .like-note { flex-basis: 100%; margin: 0; color: var(--c-x-bad); font-size: var(--text-sm); }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
-.two { display: grid; gap: 0 48px; grid-template-columns: 1fr; }
-@media (min-width: 820px) { .two { grid-template-columns: 1.3fr 1fr; } }
-.log, .next { list-style: none; padding: 0; margin: 0; }
-.log li { display: grid; grid-template-columns: 5.5rem 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
-.log time { color: var(--ink-dim); font-variant-numeric: tabular-nums; font-size: 0.92rem; }
-.log .proj { color: var(--ink-dim); font-size: 0.9rem; }
-.next li { padding: 12px 0; border-top: 1px solid var(--line); }
-.next .who { display: block; color: var(--ink-dim); font-size: 0.88rem; }
-.log li.empty, .next li.empty { display: block; color: var(--ink-dim); border-top: 1px solid var(--line); padding-top: 12px; }
+/* ── Night log and Coming up ─────────────────────────────────────────────── */
+.bl-facts .proj { color: var(--c-ink-2); font-size: var(--text-sm); }
+.bl-facts time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.empty { color: var(--c-ink-2); }
 
-.suggest { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: clamp(20px, 5vw, 40px); max-width: 720px; }
-.suggest > p { color: var(--ink-dim); margin: 0 0 18px; max-width: 60ch; }
-form { display: grid; gap: 10px; }
+/* ── Suggest something ─────────────────────────────────────────────────────── */
+.suggest > * { max-width: var(--measure); }
+.suggest .bl-lead { margin-top: var(--space-lg); }
+form { display: grid; gap: var(--space-10); margin-top: var(--space-xl); }
 label { font-weight: 600; }
 textarea, select, input {
-  font: inherit; color: var(--ink); background: var(--bg);
-  border: 1.5px solid var(--line); border-radius: var(--radius-sm); padding: 12px 14px; width: 100%;
+  font: inherit; color: var(--c-ink); background: var(--c-paper-2);
+  border: 1.5px solid var(--c-rule); border-radius: var(--space-10); padding: var(--space-sm) var(--space-14); width: 100%;
 }
-textarea { resize: vertical; min-height: 7rem; }
-.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.row select { width: auto; flex: 1 1 200px; }
-.inline { font-weight: 500; color: var(--ink-dim); }
-.count { color: var(--ink-dim); font-size: 0.88rem; font-variant-numeric: tabular-nums; margin-left: auto; }
-.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
-button[type="submit"] {
-  justify-self: start; font: 600 1rem var(--body); cursor: pointer;
-  background: var(--dawn); color: var(--dawn-ink); border: 0; border-radius: 999px; padding: 12px 22px;
-}
+textarea { resize: vertical; min-height: var(--space-112); }
+.row { display: flex; align-items: center; gap: var(--space-10); flex-wrap: wrap; }
+.row select { width: auto; flex: 1 1 var(--space-128); }
+.inline { font-weight: 500; color: var(--c-ink-2); }
+.count { color: var(--c-ink-2); font-size: var(--text-sm); font-variant-numeric: tabular-nums; margin-left: auto; }
+.hp { position: absolute; left: -100vw; width: 1px; height: 1px; overflow: hidden; }
+form .bl-button { justify-self: start; margin-top: var(--space-xs); }
 button[disabled] { opacity: 0.6; cursor: progress; }
-.status { margin: 0; min-height: 1.5em; }
-.status.ok { color: var(--ok); }
-.status.bad { color: var(--bad); }
+.status { margin: 0; min-height: 1lh; }
+.status.ok { color: var(--c-x-ok); }
+.status.bad { color: var(--c-x-bad); }
 
-.foot { color: var(--ink-dim); font-size: 0.92rem; padding: 24px 0 40px; border-top: 1px solid var(--line); }
+@media (prefers-reduced-motion: no-preference) {
+  .like { transition: border-color var(--dur-fast) ease-out, background-color var(--dur-fast) ease-out; }
+  .like.pop svg { animation: like-pop 320ms var(--ease-out); }
+  @keyframes like-pop { 40% { transform: scale(1.3); } }
+}
 
-/* ── Privacy note (privacy.html): no script, so the header stays put instead of folding into a pill. */
-.nav--static { position: absolute; }
-.note { padding-bottom: clamp(32px, 6vw, 56px); }
-.note > * { max-width: 720px; }
-.note h1 { font: 800 clamp(2.4rem, 7vw, 3.6rem)/1 var(--display); letter-spacing: -0.03em; margin: clamp(32px, 7vw, 72px) 0 18px; }
-.note .lede { margin-bottom: clamp(32px, 6vw, 48px); }
-.note section { margin-bottom: clamp(28px, 5vw, 40px); }
-.note h2 { font-size: 1.3rem; margin-bottom: 12px; }
-.note ul { margin: 0; padding-left: 1.2em; display: grid; gap: 10px; }
-.note li::marker { color: var(--dawn); }
-.note p { margin: 0; }
-.note ul + p { margin-top: 14px; color: var(--ink-dim); }
+/* Links inside the footer's sentence keep an underline, so they don't stand out by colour alone
+   (bl-footer draws none until hover; a design-system gap, as on breza-app.com). */
+.bl-footer p a { text-decoration: underline; text-decoration-color: color-mix(in oklab, currentColor 40%, transparent); }
