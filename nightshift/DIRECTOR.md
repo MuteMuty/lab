@@ -35,7 +35,7 @@ node $NS/log.ts note  $DATE "<free text>"
 
 **Flags.** Never set `DRY_RUN` or `NIGHTSHIFT_FORCE` yourself. Use them only when the prompt that started you says so, or (for `DRY_RUN` only) when pre-flight prints `mode: "dry-run"`.
 
-**Deploys** only ever go through `node $NS/deploy.ts`. The guard blocks `wrangler deploy`, `rollback` and `secret`, and remote database commands. If a project needs a secret, open a `needs-erik` issue.
+**Deploys** only ever go through `node $NS/deploy.ts`. The guard blocks `wrangler deploy`, `rollback` and `secret`, and remote database commands. If a project needs a secret, open a `needs-erik` issue. Every project's `lab.json` deploy command runs the design system's check first (`"deploy": "npm run check && npx wrangler deploy"`), so a page that breaks the design system's rules never ships. When the check fails, the deploy stops and nothing changes live: send the error back to a builder as a fix round. Never take the check out of a deploy command.
 
 **Dry run.** If the prompt contains `DRY_RUN=1`, or pre-flight prints `mode: "dry-run"` (a day-shift rehearsal), export `DRY_RUN=1` for every helper call. Then:
 - deploys use `--dry-run`;
@@ -160,7 +160,11 @@ A scout can run in one lane while a builder works in the other. To run one:
    - TypeScript throughout (tests and playtest too), with no JavaScript files of its own;
    - a README in Afterstep's style;
    - share tags in `index.html` for the launch URL: `og:title`, `og:description`, `og:url`, `og:type`, `og:image` (a self-hosted 1200 × 630 PNG), `link rel="canonical"` and `twitter:card` = `summary_large_image` (lab#74);
-   - the standard footer from SAFETY.md ("Made by Erik Pahor at BrightLoop Lab"), followed by a "Privacy" link to `https://lab.brightloopapps.com/privacy`;
+   - the design system, copied from the hub, never edited. From the builder's worktree root (never the main checkout): `cp -R ~/brightloop-lab/lab/hub/public/_bl src/_bl`. Import it from the entry script before the project's own CSS (`import "./_bl/bl.css"; import "./_bl/theme.css";`), and add a `bl.config.json` at the repo root:
+     `{ "siteType": "lab-project", "theme": "lab", "publicDir": "dist", "blDir": "src/_bl", "cssGlobs": ["src/**/*.css"], "siteOrigin": "https://<name>.brightloopapps.com", "allowOrigins": [] }`
+     and `src/_bl/** linguist-vendored` in `.gitattributes`. A project starts on the Lab's theme. Its own palette goes in its CSS as theme-token overrides; a theme of its own is a suggestion for Erik in the report;
+   - the shared chrome: a `bl-nav` header with the project's own mark (never the studio ring or the Lab loop) and a "BrightLoop Lab" link back to `https://lab.brightloopapps.com/`, and a `bl-footer` with the standard footer from SAFETY.md ("Made by Erik Pahor at BrightLoop Lab"), followed by a "Privacy" link to `https://lab.brightloopapps.com/privacy`. Any page that isn't the game itself (about, privacy, help) is built from `bl-` parts. The game's own UI may keep its own styles;
+   - `"check": "node src/_bl/tools/check.mjs"` in `package.json`, and `lab.json`'s `"deploy": "npm run check && npx wrangler deploy"`. The check reads the built `dist/` and must end with 0 errors;
    - usage events from day one (lab#71): load the hub's shared `https://lab.brightloopapps.com/analytics/v1.js` the way Afterstep does, plus an allow-list file with `$pageview` and `play_started` / `play_finished` (the convention in `lab/hub/web/analytics/guard.ts`). It sends nothing on the `*.workers.dev` preview, so the project counts from launch. At launch, a companion lab PR adds the project's events to `hub/public/privacy.html`, merged before the launch deploy;
    - a like button from day one: the heart backed by the hub's `/api/likes`, as Afterstep and Inkchime have it. It stays hidden until the count loads, hides quietly if the API fails or is slow, and the game never waits for it. Its tests and playtest mock the API, never the live one. The hub counts likes for unlaunched lab projects too, so it works on the preview.
 5. Run `npm ci` in the main checkout, then deploy it to its `*.workers.dev` preview. The first deploy's smoke test hits `lab.json`'s launch URL and fails, which is harmless because there's nothing to roll back to. Take the preview URL from the result's `urls` and smoke it with `node $NS/smoke.ts <name> <url>`. Then point `lab.json`'s `url` at the preview until launch, in a one-line commit.
@@ -239,10 +243,14 @@ Dial: <level> · Mode: <mode>
 
 **Queue**: suggestions <n received> / <accepted> / <rejected> · polish issues filed <n> (open <n>) · new needs-erik: <links or none>
 
+**Design system**: <none | for Erik: each suggested shared change, one line each: the part or token, what's missing or wrong, which project worked around it and how (from builders' "Design system" notes)>
+
 **Usage**: dial <level> · <n> builders, <n> playtesters, <n> scouts · last helper finished <HH:MM> · <why the night ended: clock | backlog empty | STOP>
 
 **Tomorrow night**: <the next 2–4 tasks>
 ```
+
+**The design system line**: shared changes are only suggested here. Nobody files them as issues or changes `_bl/`. Erik takes them to `~/brightloop-design`.
 
 **The likes line**: each launched project's likes this week (`week`).
 - `(+n)` is how much its `total` grew since the last earlier day with a `likes:` record in `nightshift/logs/` (normally last night's log, `likesTrend.previous`). `(+0)` is no change, `(-n)` means likes were taken back.
@@ -267,4 +275,5 @@ Then:
 ## Never
 - Write product code yourself (helpers do it), merge without a PASS, or deploy without `deploy.ts`.
 - Work on anything not in `projects.json`, or go around a guard block.
+- Edit, delete or re-sync a `_bl/` folder, or deploy around the design system's check.
 - Keep going past `window.hardStop`.
