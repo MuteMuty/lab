@@ -100,7 +100,7 @@ try {
     const cards = await page.evaluate(async () => {
       const want = (await (await fetch("/data/projects.json")).json()).map((p) => p.title);
       await Promise.all([...document.querySelectorAll<HTMLImageElement>(".card img")].map((i) => i.decode().catch(() => {})));
-      const have = [...document.querySelectorAll(".card")].map((c) => ({ title: c.querySelector("h3").textContent, img: c.querySelector("img").naturalWidth, button: c.querySelector(".btn.primary")?.textContent }));
+      const have = [...document.querySelectorAll(".card")].map((c) => ({ title: c.querySelector("h3").textContent, img: c.querySelector("img").naturalWidth, button: c.querySelector(".bl-button")?.textContent }));
       return { want, have };
     });
     // Each card's main button: the games say Play, Sayfold (a tool) says Try, and a project that's new here says Play.
@@ -112,7 +112,7 @@ try {
       if (c && buttons[t] && c.button !== buttons[t]) fail(`${name}: ${t}'s button says "${c.button}", not "${buttons[t]}"`);
     }
     for (const t of Object.keys(buttons)) if (!cards.want.includes(t)) fail(`${name}: no ${t} in the project data`);
-    const heading = await page.evaluate(() => [document.querySelector("#play-title")?.textContent, document.querySelector('.nav__links a[href="#play"]')?.textContent]);
+    const heading = await page.evaluate(() => [document.querySelector("#play-title")?.textContent, document.querySelector('.bl-nav__links a[href="#play"]')?.textContent]);
     if (heading.join() !== "Projects,Projects") fail(`${name}: the projects heading and nav link read "${heading.join('" and "')}"`);
     if (local) await page.waitForSelector(".card .like", { timeout: 5000 }).catch(() => fail(`${name}: no like buttons on localhost`));
     const likes = await checkLikes(page);
@@ -120,26 +120,14 @@ try {
     if (!likes.available) console.log(`${name}: like counts unavailable, cards shown as before`);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     if (overflow) fail(`${name}: horizontal scroll at ${viewport.width}px`);
-    if (!(await page.$('.foot a[href="/privacy"]'))) fail(`${name}: the footer doesn't link the privacy note`);
+    if (!(await page.$('.bl-footer a[href="/privacy"]'))) fail(`${name}: the footer doesn't link the privacy note`);
     await page.screenshot({ path: join(out, `${name}-hub.png`), fullPage: true });
 
-    // The header folds into a pill on scroll; everything in it must sit inside the pill.
+    // The header (bl-nav) is not sticky and has no script: it stays at the top of the page and scrolls away.
     await page.evaluate(() => scrollTo(0, 600));
-    await page.waitForTimeout(1000); // the fold animates for 650 ms
-    const pill = await page.evaluate(() => {
-      const inner = document.querySelector(".nav > .nav__inner");
-      const box = inner.getBoundingClientRect();
-      const out = [...inner.querySelectorAll(".wordmark, .nav__links a, .nav__cta")]
-        .filter((el) => getComputedStyle(el).display !== "none")
-        .map((el) => ({ el, r: el.getBoundingClientRect() }))
-        .filter(({ r }) => r.left < box.left - 0.5 || r.right > box.right - 2 || r.top < box.top - 0.5 || r.bottom > box.bottom + 0.5)
-        .map(({ el, r }) => `${el.textContent.trim() || el.className} [${Math.round(r.left)}–${Math.round(r.right)}] outside the pill [${Math.round(box.left)}–${Math.round(box.right)}]`);
-      return { compact: document.querySelector(".nav").classList.contains("is-compact"), out, overflowX: document.documentElement.scrollWidth > innerWidth + 1 };
-    });
-    if (!pill.compact) fail(`${name}: header didn't fold into a pill after scrolling`);
-    for (const o of pill.out) fail(`${name}: ${o}`);
-    if (pill.overflowX) fail(`${name}: horizontal scroll with the pill`);
-    await page.screenshot({ path: join(out, `${name}-pill.png`), clip: { x: 0, y: 0, width: viewport.width, height: 110 } });
+    const nav = await page.evaluate(() => ({ top: document.querySelector(".bl-nav").getBoundingClientRect().top, overflowX: document.documentElement.scrollWidth > innerWidth + 1 }));
+    if (nav.top > -100) fail(`${name}: the header followed the page down (top ${Math.round(nav.top)})`);
+    if (nav.overflowX) fail(`${name}: horizontal scroll after scrolling`);
     await page.evaluate(() => scrollTo(0, 0));
 
     // Like a card, reload (it stays liked), then unlike it with the keyboard.
@@ -289,14 +277,14 @@ try {
     const p = await page.evaluate(() => ({
       h1: document.querySelector("h1")?.textContent,
       text: document.querySelector("main")?.textContent.replace(/\s+/g, " ") ?? "",
-      foot: document.querySelector(".foot")?.textContent.replace(/\s+/g, " ").trim(),
-      erik: document.querySelector<HTMLAnchorElement>('.foot a[href="https://github.com/MuteMuty"]')?.textContent,
-      privacy: Boolean(document.querySelector('.foot a[href="/privacy"]')),
-      home: Boolean(document.querySelector('.nav a.wordmark[href="/"]')),
+      foot: document.querySelector(".bl-footer")?.textContent.replace(/\s+/g, " ").trim(),
+      erik: document.querySelector<HTMLAnchorElement>('.bl-footer a[href="https://github.com/MuteMuty"]')?.textContent,
+      privacy: Boolean(document.querySelector('.bl-footer a[href="/privacy"]')),
+      home: Boolean(document.querySelector('.bl-nav a.bl-nav__mark[href="/"]')),
       font: getComputedStyle(document.querySelector("h1")).fontFamily,
       bg: getComputedStyle(document.body).backgroundImage !== "none",
       overflowX: document.documentElement.scrollWidth > innerWidth + 1,
-      clipped: [...document.querySelectorAll(".nav .wordmark, .nav .nav__cta")].filter((e) => e.getBoundingClientRect().right > innerWidth).map((e) => e.textContent.trim()),
+      clipped: [...document.querySelectorAll(".bl-nav .bl-nav__mark, .bl-nav__links a")].filter((e) => e.getBoundingClientRect().right > innerWidth).map((e) => e.textContent.trim()),
       scripts: document.scripts.length,
       likes: [...document.querySelectorAll("main li")].find((li) => li.querySelector("strong")?.textContent === "Likes.")?.textContent.replace(/\s+/g, " ") ?? "",
     }));
@@ -397,10 +385,10 @@ try {
         await page.evaluate(() => {
           const hold = (e: Event) => e.preventDefault();
           addEventListener("click", hold);
-          for (let i = 0; i < 14; i++) document.querySelector<HTMLAnchorElement>(".card .btn.primary").click();
+          for (let i = 0; i < 14; i++) document.querySelector<HTMLAnchorElement>(".card .bl-button").click();
           removeEventListener("click", hold);
         });
-        await Promise.all([page.waitForURL((u) => projectHosts.includes(u.hostname)), card.locator(".btn.primary").click()]);
+        await Promise.all([page.waitForURL((u) => projectHosts.includes(u.hostname)), card.locator(".bl-button").click()]);
         await page.waitForTimeout(1000);
         for (const l of (await ctx.cookies()).map((c) => `cookie "${c.name}" on ${c.domain}`)) fail(`${label}: analytics left ${l}`);
       }
