@@ -1,0 +1,7 @@
+{
+  "siteType": "lab-hub",
+  "theme": "lab",
+  "publicDir": "public",
+  "siteOrigin": "https://lab.brightloopapps.com",
+  "allowOrigins": []
+}
