@@ -8,7 +8,7 @@
     "build": "node scripts/build-data.ts",
     "serve": "npx wrangler d1 migrations apply lab-hub --local && npx wrangler dev --port {port}",
     "playtest": "node tests/playtest.ts",
-    "deploy": "npx wrangler deploy"
+    "deploy": "npm run check && npx wrangler deploy"
   },
   "smoke": ["/", "/data/projects.json"]
 }
