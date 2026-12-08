@@ -24,22 +24,22 @@
     <link rel="stylesheet" href="/_bl/bl.css" />
     <link rel="stylesheet" href="/_bl/theme.css" />
     <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/_bl/components/nav.js"></script>
   </head>
   <body>
     <a class="bl-skip" href="#main">Skip to content</a>
 
-    <header class="bl-nav lab-nav">
-      <div class="lab-nav__bar">
+    <header class="bl-nav bl-nav--pill lab-nav">
+      <div class="bl-nav__bar">
         <a class="bl-nav__mark" href="/" aria-label="BrightLoop Lab home">
-          <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="lab-nav__loop" d="M10 10a6 6 0 1 0 0 12c3 0 4.5-2.3 6-6s3-6 6-6a6 6 0 1 1 0 12" fill="none" style="stroke: var(--c-decor)" stroke-width="2.6" stroke-linecap="round"/><circle class="bl-nav__star" cx="10" cy="10" r="2.4"/></svg>
-          <span class="lab-nav__name">BrightLoop Lab</span>
+          <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="bl-nav__loop" d="M10 10a6 6 0 1 0 0 12c3 0 4.5-2.3 6-6s3-6 6-6a6 6 0 1 1 0 12" fill="none" style="stroke: var(--c-decor)" stroke-width="2.6" stroke-linecap="round"/><circle class="bl-nav__star" cx="10" cy="10" r="2.4" stroke-width="1.2"/></svg>
+          <span class="bl-nav__name">BrightLoop Lab</span>
         </a>
         <nav class="bl-nav__links" aria-label="Sections">
-          <span class="lab-nav__glow" aria-hidden="true"></span>
           <ul>
             <li><a href="#play">Projects</a></li>
             <li><a href="#log">Night log</a></li>
-            <li class="lab-nav__cta"><a href="#suggest">Suggest an idea</a></li>
+            <li class="bl-nav__cta"><a href="#suggest">Suggest an idea</a></li>
           </ul>
         </nav>
       </div>
@@ -77,17 +77,17 @@
         <div class="bl-wrap suggest">
           <h2 class="bl-heading" id="suggest-title">Suggest something</h2>
           <p class="bl-lead">An idea for a new toy, or something to improve? The night shift reads every suggestion and builds the good ones. Suggestions aren't shown publicly.</p>
-          <form id="suggest-form" novalidate>
-            <label for="s-text">Your idea</label>
-            <textarea id="s-text" name="text" maxlength="500" rows="4" required placeholder="A game where you…"></textarea>
-            <div class="row">
-              <label for="s-project" class="inline">For</label>
-              <select id="s-project" name="project"><option value="">Something new</option></select>
-              <span class="count" id="s-count" aria-live="polite">0 / 500</span>
+          <form class="bl-field" id="suggest-form" novalidate>
+            <label class="bl-field__label" for="s-text">Your idea</label>
+            <textarea class="bl-field__control" id="s-text" name="text" maxlength="500" rows="4" required placeholder="A game where you…"></textarea>
+            <div class="bl-field__row">
+              <label class="bl-field__label bl-field__label--quiet" for="s-project">For</label>
+              <select class="bl-field__control" id="s-project" name="project"><option value="">Something new</option></select>
+              <span class="bl-field__hint count" id="s-count" aria-live="polite">0 / 500</span>
             </div>
             <div class="hp" aria-hidden="true"><label for="s-website">Leave this empty</label><input id="s-website" name="website" tabindex="-1" autocomplete="off" /></div>
             <button class="bl-button" type="submit">Send suggestion</button>
-            <p class="status" id="s-status" role="status"></p>
+            <p class="bl-message" id="s-status" role="status"></p>
           </form>
         </div>
       </section>

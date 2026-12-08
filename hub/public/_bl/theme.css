@@ -20,9 +20,14 @@
   --c-link: #4a56a8;
   --c-focus: #b8431f;
   --c-decor: #b8431f;
-  --c-x-ok: #1d7a45;
+  --c-x-ok: #1b7342;
   --c-x-bad: #b42323;
   --c-x-bg-deep: #ebe4f1;
+  --c-x-page-end: #ebe4f1;
+  --c-x-edge: rgba(34, 28, 58, 0.14);
+  --c-x-shade: rgba(34, 28, 58, 0.28);
+  --unlit: var(--frame-unlit-light);
+  --side-dim: var(--frame-side-dim-light);
   --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
   --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color-scheme: light dark;
@@ -44,6 +49,11 @@
     --c-x-ok: #9be3b8;
     --c-x-bad: #ffa3a3;
     --c-x-bg-deep: #141026;
+    --c-x-page-end: #141026;
+    --c-x-edge: rgba(242, 238, 251, 0.14);
+    --c-x-shade: rgba(20, 16, 38, 0.85);
+    --unlit: var(--frame-unlit);
+    --side-dim: var(--frame-side-dim);
   }
 }
 
@@ -59,9 +69,14 @@
   --c-link: #4a56a8;
   --c-focus: #b8431f;
   --c-decor: #b8431f;
-  --c-x-ok: #1d7a45;
+  --c-x-ok: #1b7342;
   --c-x-bad: #b42323;
   --c-x-bg-deep: #ebe4f1;
+  --c-x-page-end: #ebe4f1;
+  --c-x-edge: rgba(34, 28, 58, 0.14);
+  --c-x-shade: rgba(34, 28, 58, 0.28);
+  --unlit: var(--frame-unlit-light);
+  --side-dim: var(--frame-side-dim-light);
   color-scheme: light;
 }
 
@@ -80,5 +95,10 @@
   --c-x-ok: #9be3b8;
   --c-x-bad: #ffa3a3;
   --c-x-bg-deep: #141026;
+  --c-x-page-end: #141026;
+  --c-x-edge: rgba(242, 238, 251, 0.14);
+  --c-x-shade: rgba(20, 16, 38, 0.85);
+  --unlit: var(--frame-unlit);
+  --side-dim: var(--frame-side-dim);
   color-scheme: dark;
 }

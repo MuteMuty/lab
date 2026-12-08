@@ -128,7 +128,7 @@ try {
     await page.waitForTimeout(800); // the fold animates for 650 ms
     const pill = await page.evaluate(() => {
       const nav = document.querySelector(".lab-nav");
-      const bar = nav?.querySelector(".lab-nav__bar");
+      const bar = nav?.querySelector(":scope > .bl-nav__bar");
       const box = bar.getBoundingClientRect();
       const out = [...bar.querySelectorAll(".bl-nav__mark, .bl-nav__links a")]
         .filter((el) => getComputedStyle(el).display !== "none" && getComputedStyle(el.parentElement).display !== "none")

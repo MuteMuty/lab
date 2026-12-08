@@ -1,7 +1,7 @@
 // Renders the hub from /data/*.json, adds like counts when they're available, and runs the suggestion form.
-// Bundled with nav.ts and receipts.ts into public/app.js at build time (see wrangler.jsonc). Usage events
+// Bundled with receipts.ts into public/app.js at build time (see wrangler.jsonc); the header is the design
+// system's bl-nav--pill, folded by /_bl/components/nav.js. Usage events
 // go through the shared analytics script, loaded once the page is idle (analytics/load.ts).
-import "./nav.ts";
 import * as store from "./receipts.ts";
 import { loadAnalytics, track } from "./analytics/load.ts";
 import { PROJECT, EVENTS } from "./analytics-events.ts";
@@ -68,15 +68,15 @@ async function render() {
   for (const p of projects) select.append(el("option", { value: p.name }, p.title));
 
   // The night log and what's coming up: label and value rows (bl-facts), or one line when there's nothing.
-  const facts = (rows: [Node | string, ...(Node | string)[]][]) =>
-    el("dl", { className: "bl-facts" }, ...rows.map(([dt, ...dd]) => el("div", {}, el("dt", {}, dt), el("dd", {}, ...dd))));
+  const facts = (rows: [Node | string, ...(Node | string)[]][], variant = "") =>
+    el("dl", { className: `bl-facts${variant}` }, ...rows.map(([dt, ...dd]) => el("div", {}, el("dt", {}, dt), el("dd", {}, ...dd))));
   const empty = (text: string) => el("p", { className: "empty" }, text);
 
   const log = $("changelog");
   if (changes.length) {
     log.replaceChildren(facts(changes.slice(0, 12).map((c) => [
       el("time", { dateTime: c.mergedAt }, day(c.mergedAt)),
-      el("a", { href: c.url }, c.title), " ", el("span", { className: "proj" }, c.repo.split("/")[1] ?? c.repo)])));
+      el("a", { href: c.url }, c.title), " ", el("span", { className: "proj" }, c.repo.split("/")[1] ?? c.repo)]), " bl-facts--log"));
     const last = changes[0]!;
     $("shift").textContent = `Last night shift: ${day(last.mergedAt)}, shipped “${last.title}”`;
   } else {
@@ -203,10 +203,10 @@ function setupForm() {
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const value = text.value.trim();
-    status.className = "status";
+    status.className = "bl-message";
     if ([...value].length < 3) {
       status.textContent = "Write at least a few words.";
-      status.classList.add("bad");
+      status.classList.add("bl-message--error");
       text.focus();
       return;
     }
@@ -222,16 +222,16 @@ function setupForm() {
       const data: { error?: string } = await r.json().catch(() => ({}));
       if (r.ok) {
         status.textContent = "Sent. Thanks! The night shift will read it tonight.";
-        status.classList.add("ok");
+        status.classList.add("bl-message--ok");
         form.reset();
         count.textContent = "0 / 500";
       } else {
         status.textContent = data.error || "That didn't go through. Try again in a minute.";
-        status.classList.add("bad");
+        status.classList.add("bl-message--error");
       }
     } catch {
       status.textContent = "You seem to be offline. Try again when you're connected.";
-      status.classList.add("bad");
+      status.classList.add("bl-message--error");
     } finally {
       button.disabled = false;
     }

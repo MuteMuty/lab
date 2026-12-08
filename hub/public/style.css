@@ -1,8 +1,8 @@
 /* BrightLoop Lab: dusk to dawn. The lab works at night; the page is the view at first light.
  * The page is built from the design system's parts (/_bl/bl.css) in the lab theme (/_bl/theme.css).
- * This file holds only what no part does yet, in the theme's tokens: the dawn light at the top of
- * the page, the header's pill, the night-shift line, the project rows' like buttons, and the suggestion form.
- * (Design-system gaps, for a later version: a form part, a status-line part.) */
+ * This file holds only what no part does, in the theme's tokens: the dawn light at the top of the
+ * page, the header's look, the night-shift line, the project rows' like buttons, and where the
+ * suggestion form's parts sit. */
 
 /* The first light: a faint dawn in the top corner over the dusk, as before. */
 body {
@@ -12,111 +12,13 @@ body {
     linear-gradient(180deg, var(--c-paper) 0%, var(--c-x-bg-deep) 100%);
   background-attachment: fixed;
 }
-html { background: var(--c-x-bg-deep); scroll-padding-top: var(--space-80); } /* below the first screen, the dusk's end, as before */
 
-/* ── Header: bl-nav, folding into a small floating pill ────────────────────────
- * The bar is the design system's bl-nav (its mark, links and focus ring). nav.ts fixes it to the top
- * (.is-live), folds it into a pill once the page moves (.is-compact), measures the pill from
- * .lab-nav__ghost (an invisible copy held in the pill state, so every pill rule is written for both)
- * and drops the "Suggest an idea" button when the pill wouldn't fit (.is-tight). Without the script
- * it stays the plain bar at the top of the page. The pill is 42px tall; every link in it has a
- * 44px tap area. (A design-system gap, for a later version: a sticky bl-nav variant.) */
-:root { --hub-shade: color-mix(in oklab, var(--c-ink) 28%, transparent); }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --hub-shade: color-mix(in oklab, var(--c-x-bg-deep) 85%, transparent); }
-}
-:root[data-theme="dark"] { --hub-shade: color-mix(in oklab, var(--c-x-bg-deep) 85%, transparent); }
-
-.lab-nav { justify-content: center; pointer-events: none; } /* the band either side of the pill stays clickable */
-.lab-nav.is-live { position: fixed; }
-.lab-nav__bar {
-  pointer-events: auto;
-  display: flex; align-items: center; justify-content: space-between; gap: var(--space-md);
-  width: 100%; max-width: 100%;
-  border: 1px solid transparent; border-radius: var(--radius-pill);
-}
-.lab-nav .bl-nav__mark { border-radius: var(--radius-pill); }
-.lab-nav__name { display: inline-block; max-width: 10em; overflow: hidden; }
-.lab-nav .bl-nav__star { fill: var(--c-ink); stroke: var(--c-paper); stroke-width: 1.2; }
-
-.lab-nav .bl-nav__links { position: relative; }
-.lab-nav .bl-nav__links ul { gap: 0; }
-.lab-nav .bl-nav__links a {
-  position: relative; z-index: 1;
-  display: inline-flex; align-items: center; min-height: var(--space-32);
-  padding-inline: var(--space-14); border-radius: var(--radius-pill); white-space: nowrap;
-}
-.lab-nav .bl-nav__links a[aria-current] { color: var(--c-ink); }
-/* Each link's tap area is at least 44px tall and wide, centred on it. */
-.lab-nav__bar a::after {
-  content: ""; position: absolute;
-  inset: calc(50% - var(--space-22)) min(0px, calc(50% - var(--space-22)));
-}
-.lab-nav .bl-nav__mark { position: relative; }
-.lab-nav .lab-nav__cta a { margin-left: var(--space-2xs); color: var(--c-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-.lab-nav .lab-nav__cta a:hover { text-decoration-color: color-mix(in oklab, currentColor 40%, transparent); }
-
-/* The highlight behind the section you're reading, with a bright point beneath it. */
-.lab-nav__glow {
-  position: absolute; inset-block: 0; left: 0;
-  width: var(--glow-w, 0); transform: translateX(var(--glow-x, 0));
-  border-radius: var(--radius-pill); background: color-mix(in oklab, var(--c-ink) 9%, transparent);
-  opacity: 0; pointer-events: none;
-}
-.lab-nav__glow::after {
-  content: ""; position: absolute; left: 50%; bottom: 2px;
-  width: var(--space-2xs); height: var(--space-2xs); margin-left: calc(var(--space-2xs) / -2);
-  border-radius: 50%; background: var(--c-decor);
-}
-.has-active > .lab-nav__glow { opacity: 1; }
-
-/* The pill. */
-.lab-nav { --pill-room: calc(2 * var(--space-sm)); }
-.lab-nav.is-compact { padding: var(--space-sm) var(--space-sm) 0; }
-.lab-nav.is-compact > .lab-nav__bar,
-.lab-nav__ghost > .lab-nav__bar {
-  width: var(--pill-w, max-content);
-  padding: var(--space-2xs) var(--space-2xs) var(--space-2xs) var(--space-xs);
-  gap: var(--space-2xs);
-  background: color-mix(in oklab, var(--c-paper) 78%, transparent);
-  border-color: var(--c-rule);
-  box-shadow: 0 1px 2px color-mix(in oklab, var(--c-ink) 8%, transparent), 0 var(--space-14) var(--space-34) calc(-1 * var(--space-14)) var(--hub-shade);
-  -webkit-backdrop-filter: blur(var(--space-md)) saturate(1.5);
-  backdrop-filter: blur(var(--space-md)) saturate(1.5);
-}
-.lab-nav__ghost { --pill-w: max-content; position: absolute; top: 0; left: 0; visibility: hidden; pointer-events: none; }
-.lab-nav__ghost > .lab-nav__bar { max-width: none; }
-.lab-nav.is-compact > .lab-nav__bar .bl-nav__mark,
-.lab-nav__ghost .bl-nav__mark { gap: 0; padding-inline: var(--space-2xs) var(--space-6); }
-.lab-nav.is-compact > .lab-nav__bar .lab-nav__name,
-.lab-nav__ghost .lab-nav__name { max-width: 0; opacity: 0; }
-.lab-nav.is-compact > .lab-nav__bar .lab-nav__cta a,
-.lab-nav__ghost .lab-nav__cta a {
-  padding-inline: var(--space-md); background: var(--c-action); color: var(--c-on-action); text-decoration: none;
-}
-.lab-nav.is-compact > .lab-nav__bar .lab-nav__cta a:hover { background: color-mix(in oklab, var(--c-action) 85%, var(--c-ink)); }
-.lab-nav.is-tight .lab-nav__cta { display: none; }
-.lab-nav.is-compact > .lab-nav__bar .bl-nav__links a,
-.lab-nav__ghost .bl-nav__links a { padding-inline: var(--space-sm); }
-
-@media (max-width: 760px) {
-  /* bl-nav hides its links on phones. At the top a phone shows the mark and the suggest link; the
-     section links arrive with the pill, which keeps the suggest button when it fits. */
-  .lab-nav .bl-nav__links { display: block; }
-  .lab-nav:not(.is-compact) > .lab-nav__bar li:not(.lab-nav__cta) { display: none; }
-  .lab-nav:not(.is-compact) > .lab-nav__bar .lab-nav__cta a { padding-inline: 0; }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .lab-nav.is-ready { transition: padding 650ms var(--ease-out); }
-  .lab-nav.is-ready > .lab-nav__bar {
-    transition-property: width, padding, gap, background-color, border-color, box-shadow;
-    transition-duration: 650ms; transition-timing-function: var(--ease-out);
-  }
-  .lab-nav.is-ready .lab-nav__name { transition: max-width 650ms var(--ease-out), opacity 300ms ease-out; }
-  .lab-nav.is-ready .bl-nav__mark { transition: gap 650ms var(--ease-out), padding 650ms var(--ease-out); }
-  .lab-nav.is-ready .bl-nav__links a { transition: color var(--dur-fast) ease-out, padding 650ms var(--ease-out), background-color 300ms ease-out; }
-  .lab-nav__glow { transition: transform 500ms var(--ease-out), width 500ms var(--ease-out), opacity 300ms ease-out; }
+/* ── Header: the design system's bl-nav--pill (folded by /_bl/components/nav.js), in the hub's own look:
+ * the pill's glass is the page's paper, and the loop's bright point is ink on the dawn-coloured loop. */
+.lab-nav {
+  --bl-nav-bg: color-mix(in oklab, var(--c-paper) 78%, transparent);
+  --bl-nav-star: var(--c-ink);
+  --bl-nav-margin: 0rem; /* the pill runs to the header's padding, so all three links fit on a phone */
 }
 
 /* ── Hero ─────────────────────────────────────────────────────────────────── */
@@ -128,10 +30,6 @@ html { background: var(--c-x-bg-deep); scroll-padding-top: var(--space-80); } /*
 .projects { margin: 0; padding: 0; list-style: none; }
 .projects .bl-feature__media > a { display: block; }
 .projects .bl-shot img { width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; }
-/* bl-shot's frame is drawn with --c-x-white and --c-x-black, which the lab theme doesn't have, so the
-   whole shadow drops out. The same frame in the lab's tokens: a hairline edge and a soft drop shadow in
-   the page's darkest colour (--hub-shade, above; a design-system gap, for a later version). */
-.projects .bl-shot img { box-shadow: 0 0 0 1px var(--c-rule), 0 var(--frame-shot-drop) var(--hub-shade); }
 .projects .tech { color: var(--c-ink-2); font-size: var(--text-small); }
 .projects .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-lg); }
 .projects .bl-feature__copy > * + * { margin-top: var(--space-md); }
@@ -159,10 +57,6 @@ html { background: var(--c-x-bg-deep); scroll-padding-top: var(--space-80); } /*
 /* ── Night log and Coming up ─────────────────────────────────────────────── */
 .bl-facts .proj { color: var(--c-ink-2); font-size: var(--text-sm); }
 .bl-facts time { font-variant-numeric: tabular-nums; white-space: nowrap; }
-/* bl-facts puts short values on the right; here the values are sentences, so they read from the left. */
-#changelog .bl-facts > div { justify-content: flex-start; }
-#changelog .bl-facts dt { flex: none; min-width: var(--space-56); }
-#changelog .bl-facts dd { text-align: left; }
 /* Coming up: the title on the left, its short label kept on one line; on a narrow phone the label goes under it. */
 #roadmap .bl-facts dt { flex: 1 1 auto; min-width: 0; }
 #roadmap .bl-facts dd { flex: none; white-space: nowrap; }
@@ -175,30 +69,15 @@ html { background: var(--c-x-bg-deep); scroll-padding-top: var(--space-80); } /*
 /* ── Suggest something ─────────────────────────────────────────────────────── */
 .suggest > * { max-width: var(--measure); }
 .suggest .bl-lead { margin-top: var(--space-lg); }
-form { display: grid; gap: var(--space-10); margin-top: var(--space-xl); }
-label { font-weight: 600; }
-textarea, select, input {
-  font: inherit; color: var(--c-ink); background: var(--c-paper-2);
-  border: 1.5px solid var(--c-rule); border-radius: var(--space-10); padding: var(--space-sm) var(--space-14); width: 100%;
-}
-textarea { resize: vertical; min-height: var(--space-112); }
-.row { display: flex; align-items: center; gap: var(--space-10); flex-wrap: wrap; }
-.row select { width: auto; flex: 1 1 var(--space-128); }
-.inline { font-weight: 500; color: var(--c-ink-2); }
-.count { color: var(--c-ink-2); font-size: var(--text-sm); font-variant-numeric: tabular-nums; margin-left: auto; }
+/* The form is bl-field; the count sits at the row's end, and the button a little apart. */
+.suggest .bl-field { margin-top: var(--space-xl); }
+.count { margin-left: auto; font-variant-numeric: tabular-nums; }
 .hp { position: absolute; left: -100vw; width: 1px; height: 1px; overflow: hidden; }
-form .bl-button { justify-self: start; margin-top: var(--space-xs); }
+.suggest .bl-button { margin-top: var(--space-xs); }
 button[disabled] { opacity: 0.6; cursor: progress; }
-.status { margin: 0; min-height: 1lh; }
-.status.ok { color: color-mix(in oklab, var(--c-x-ok) 82%, var(--c-ink)); } /* --c-x-ok alone is 4.3:1 on the light page's end */
-.status.bad { color: var(--c-x-bad); }
 
 @media (prefers-reduced-motion: no-preference) {
   .like { transition: border-color var(--dur-fast) ease-out, background-color var(--dur-fast) ease-out; }
   .like.pop svg { animation: like-pop 320ms var(--ease-out); }
   @keyframes like-pop { 40% { transform: scale(1.3); } }
 }
-
-/* Links inside the footer's sentence keep an underline, so they don't stand out by colour alone
-   (bl-footer draws none until hover; a design-system gap, as on breza-app.com). */
-.bl-footer p a { text-decoration: underline; text-decoration-color: color-mix(in oklab, currentColor 40%, transparent); }
