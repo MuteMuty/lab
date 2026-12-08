@@ -1086,14 +1086,14 @@ textarea.bl-field__control {
 
 /* One short centred line: the sentence and the links run on as text. */
 .bl-footer--compact {
-  padding-block: var(--space-2xs) calc(var(--space-sm) + env(safe-area-inset-bottom));
+  padding: var(--space-2xs) var(--space-md) calc(var(--space-sm) + env(safe-area-inset-bottom));
   border-top: 0;
   text-align: center;
 }
 .bl-footer--compact > .bl-wrap {
   display: block;
   width: auto;
-  margin-inline: var(--space-md);
+  margin-inline: 0;
 }
 .bl-footer--compact :is(p, nav) { display: inline; }
 .bl-footer--compact a { text-decoration: underline; }
