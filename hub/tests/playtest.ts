@@ -36,14 +36,14 @@ const checkLikes = (page) => page.evaluate(async () => {
     return { available: false, problems };
   }
   const week = (p) => likes[p.name]?.week ?? 0;
-  const order = projects.map((p, i) => ({ p, i }))
-    .sort((a, b) => week(b.p) - week(a.p) || (b.p.launched ?? "").localeCompare(a.p.launched ?? "") || a.i - b.i)
-    .map(({ p }) => p);
+  // The cards keep the order the page was built with (projects.json): counts arriving never move a card.
+  const order = projects;
   const have = cards.map((c) => c.querySelector("h3").textContent);
-  if (have.join() !== order.map((p) => p.title).join()) problems.push(`cards not ordered by likes this week: ${have.join(", ")}`);
-  const topWanted = order[0] && week(order[0]) > 0 && (!order[1] || week(order[0]) > week(order[1]));
+  if (have.join() !== order.map((p) => p.title).join()) problems.push(`cards moved when the counts arrived: ${have.join(", ")}`);
+  const byWeek = [...projects].sort((a, b) => week(b) - week(a));
+  const topWanted = byWeek[0] && week(byWeek[0]) > 0 && (!byWeek[1] || week(byWeek[0]) > week(byWeek[1]));
   const labels = cards.filter((c) => c.querySelector(".top")).map((c) => c.querySelector("h3").textContent);
-  if (labels.join() !== (topWanted ? order[0].title : "")) problems.push(`"Most liked" on [${labels.join(", ")}]`);
+  if (labels.join() !== (topWanted ? byWeek[0].title : "")) problems.push(`"Most liked" on [${labels.join(", ")}]`);
   for (const p of projects) {
     const card = cards.find((c) => c.querySelector("h3").textContent === p.title);
     const btn = card?.querySelector("button.like");
@@ -276,6 +276,74 @@ try {
     await ctx.close();
   }
 
+  // Nothing moves on a cold load (CLS under 0.05), with the counts arriving after the cards: the projects,
+  // the night log and what's coming up are in the page itself, and the likes go into place.
+  // Also with a project leading this week ("Most liked" goes in too), the counts held back 300 ms.
+  const leader = { afterstep: { total: 9, week: 4 }, inkchime: { total: 3, week: 1 }, sayfold: { total: 2, week: 0 } };
+  for (const [name, viewport, lead] of [
+    ["desktop", { width: 1440, height: 900 }, false], ["phone", { width: 390, height: 844 }, false],
+    ["desktop, one leading", { width: 1440, height: 900 }, true], ["small phone, one leading", { width: 320, height: 640 }, true],
+  ] as const) {
+    const ctx = await browser.newContext({ viewport, colorScheme: "dark" });
+    await privacySignals(ctx);
+    if (lead) await ctx.route((u) => u.pathname === "/api/likes", async (route) => {
+      await new Promise((r) => setTimeout(r, 300));
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(leader) });
+    });
+    await ctx.addInitScript(() => {
+      (window as any).__cls = 0;
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries() as any[]) if (!e.hadRecentInput) (window as any).__cls += e.value;
+      }).observe({ type: "layout-shift", buffered: true });
+    });
+    const page = await ctx.newPage();
+    await page.goto(base, { waitUntil: "networkidle" });
+    if (local || lead) await page.waitForSelector(".card .like", { timeout: 5000 }).catch(() => fail(`cls ${name}: no like buttons`));
+    if (lead && !(await page.$(".card .top"))) fail(`cls ${name}: no "Most liked" label`);
+    await page.waitForTimeout(1500);
+    const cls = await page.evaluate(() => (window as any).__cls as number);
+    if (!(cls < 0.05)) fail(`cls ${name}: layout shift ${cls.toFixed(4)} on a cold load, want < 0.05`);
+    else console.log(`cls ${name}: ${cls.toFixed(4)}`);
+    await ctx.close();
+  }
+
+  // With JavaScript off, every project and every night log entry is on the page.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, javaScriptEnabled: false });
+    const page = await ctx.newPage();
+    await page.goto(base, { waitUntil: "load" });
+    const want = {
+      projects: (await (await fetch(new URL("/data/projects.json", base))).json()).map((p) => p.title),
+      log: (await (await fetch(new URL("/data/changelog.json", base))).json()).slice(0, 12).map((c) => c.title),
+    };
+    const have = await page.evaluate(() => ({
+      projects: [...document.querySelectorAll(".card h3")].map((h) => h.textContent),
+      log: [...document.querySelectorAll("#changelog dd a")].map((a) => a.textContent),
+      logEmpty: Boolean(document.querySelector("#changelog .empty")),
+      shift: document.querySelector("#shift")?.textContent ?? "",
+      roadmap: (document.querySelector("#roadmap")?.textContent ?? "").trim(),
+      buttons: [...document.querySelectorAll(".card .bl-button")].map((a) => a.textContent),
+    }));
+    if (have.projects.join() !== want.projects.join()) fail(`no js: projects are [${have.projects.join(", ")}], want [${want.projects.join(", ")}]`);
+    if (want.log.length ? have.log.join("\n") !== want.log.join("\n") : !have.logEmpty) fail(`no js: night log shows ${have.log.length} of ${want.log.length} entries`);
+    if (!have.shift) fail("no js: the night-shift line is empty");
+    if (!have.roadmap) fail("no js: Coming up is empty");
+    if (have.buttons.length !== want.projects.length) fail(`no js: ${have.buttons.length} Play/Try buttons for ${want.projects.length} projects`);
+    console.log(`no js: ${have.projects.length} projects and ${have.log.length} night log entries`);
+    await ctx.close();
+  }
+
+  // Crawlers: a real robots.txt and sitemap, and a 404 (the lab's own page) for an address that isn't there.
+  {
+    const get = async (path: string) => { const r = await fetch(new URL(path, base), { redirect: "manual" }); return { status: r.status, type: r.headers.get("content-type") ?? "", text: await r.text() }; };
+    const robots = await get("/robots.txt");
+    if (robots.status !== 200 || !robots.type.startsWith("text/plain") || !robots.text.includes("Sitemap: https://lab.brightloopapps.com/sitemap.xml")) fail(`robots.txt: ${robots.status} ${robots.type}`);
+    const sitemap = await get("/sitemap.xml");
+    if (sitemap.status !== 200 || !/xml/.test(sitemap.type) || !sitemap.text.includes("<loc>https://lab.brightloopapps.com/privacy</loc>")) fail(`sitemap.xml: ${sitemap.status} ${sitemap.type}`);
+    const missing = await get("/does-not-exist-check/");
+    if (missing.status !== 404 || !missing.text.includes("Nothing here.") || !missing.text.includes("bl-nav--pill")) fail(`unknown path: ${missing.status}, not the lab's 404 page`);
+  }
+
   // The privacy note: the hub's look in light and dark, on phone and desktop, with the same footer.
   for (const [name, viewport, colorScheme] of [
     ["desktop-dark", { width: 1280, height: 900 }, "dark"], ["desktop-light", { width: 1280, height: 900 }, "light"],
@@ -299,7 +367,11 @@ try {
       bg: getComputedStyle(document.body).backgroundImage !== "none",
       overflowX: document.documentElement.scrollWidth > innerWidth + 1,
       clipped: [...document.querySelectorAll(".bl-nav .bl-nav__mark, .bl-nav__links a")].filter((e) => e.getBoundingClientRect().right > innerWidth).map((e) => e.textContent.trim()),
-      scripts: document.scripts.length,
+      scripts: [...document.scripts].map((x) => x.getAttribute("src") ?? "inline").filter((src) => src !== "/_bl/components/nav.js"),
+      pill: Boolean(document.querySelector("header.bl-nav.bl-nav--pill.lab-nav > .bl-nav__bar")),
+      headerH: Math.round(document.querySelector("header.bl-nav")?.getBoundingClientRect().height ?? 0),
+      cta: (() => { const a = document.querySelector<HTMLElement>(".bl-nav__cta a"); return a ? getComputedStyle(a).display !== "none" && a.getBoundingClientRect().width > 0 : false; })(),
+      cloudflare: document.querySelector("main")?.textContent.replace(/\s+/g, " ").includes("The pages are hosted on Cloudflare, which processes each connection to deliver them") ?? false,
       likes: [...document.querySelectorAll("main li")].find((li) => li.querySelector("strong")?.textContent === "Likes.")?.textContent.replace(/\s+/g, " ") ?? "",
     }));
     if (p.h1 !== "Privacy") fail(`privacy ${name}: heading is "${p.h1}"`);
@@ -310,7 +382,7 @@ try {
       // Fix round 1: the page-views list, Do Not Track with Sayfold's seconds counter, and browser storage as its own item.
       "the lab's front page, Afterstep, Inkchime or Sayfold opens", "nothing is counted except the likes you press and, while you use Sayfold's live text, the seconds used against its daily limit (below).",
       "Kept in your browser. Besides like receipts, Afterstep keeps your progress",
-      "Last updated: 7 Dec 2026", "Erik Pahor", "data controller", "hello@brightloopapps.com"]) {
+      "Last updated: 8 Dec 2026", "Erik Pahor", "data controller", "hello@brightloopapps.com"]) {
       if (!p.text.includes(must)) fail(`privacy ${name}: doesn't mention "${must}"`);
     }
     // Lines that stopped being true when Sayfold launched.
@@ -324,7 +396,17 @@ try {
     if (!p.bg) fail(`privacy ${name}: page background missing`);
     if (p.overflowX) fail(`privacy ${name}: horizontal scroll at ${viewport.width}px`);
     for (const c of p.clipped) fail(`privacy ${name}: "${c}" runs past the edge at ${viewport.width}px`);
-    if (p.scripts) fail(`privacy ${name}: runs ${p.scripts} script(s); it needs none`);
+    if (p.scripts.length) fail(`privacy ${name}: runs ${p.scripts.join(", ")}; it needs only the nav's`);
+    // The header is the hub's: the design system's pill nav, one row, the CTA kept on phones, folding on scroll.
+    if (!p.pill) fail(`privacy ${name}: header isn't the hub's bl-nav--pill`);
+    if (p.headerH > 90) fail(`privacy ${name}: header is ${p.headerH}px tall (links on a second row?)`);
+    if (!p.cta) fail(`privacy ${name}: "Suggest an idea" is hidden`);
+    if (!p.cloudflare) fail(`privacy ${name}: doesn't say Cloudflare hosts the pages`);
+    await page.evaluate(() => scrollTo(0, 400));
+    await page.waitForTimeout(800);
+    const fold = await page.evaluate(() => ({ compact: document.querySelector(".lab-nav")?.classList.contains("is-compact"), h: Math.round(document.querySelector(".lab-nav > .bl-nav__bar")?.getBoundingClientRect().height ?? 0) }));
+    if (!fold.compact || fold.h > 46) fail(`privacy ${name}: header didn't fold into the pill on scroll (${JSON.stringify(fold)})`);
+    await page.evaluate(() => scrollTo(0, 0));
     for (const l of await leftovers(page)) fail(`privacy ${name}: left ${l}`);
     await page.screenshot({ path: join(out, `${name}-privacy.png`), fullPage: true });
     await page.close();

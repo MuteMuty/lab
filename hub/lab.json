@@ -5,7 +5,7 @@
   "commands": {
     "install": "npm ci",
     "test": "npm test",
-    "build": "node scripts/build-data.ts",
+    "build": "node scripts/build-data.ts && node scripts/prerender.ts",
     "serve": "npx wrangler d1 migrations apply lab-hub --local && npx wrangler dev --port {port}",
     "playtest": "node tests/playtest.ts",
     "deploy": "npm run check && npx wrangler deploy"

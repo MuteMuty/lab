@@ -1,4 +1,6 @@
 <!doctype html>
+<!-- The hub page's template. scripts/prerender.ts fills each hub: slot from public/data/*.json and writes
+     public/index.html (not in git) on every build, deploy and wrangler dev. Edit this file, not that one. -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -50,26 +52,26 @@
         <div class="bl-wrap">
           <h1 class="bl-display" id="hero-title">Small, original things to play with.</h1>
           <p class="bl-lead">On the nights the shift runs, what's here gets a little better, and sometimes something new gets made.</p>
-          <p class="shift" id="shift" aria-live="polite"></p>
+          <p class="shift" id="shift" aria-live="polite"><!-- hub:shift --></p>
         </div>
       </section>
 
       <section id="play" aria-labelledby="play-title">
         <h2 class="bl-visually-hidden" id="play-title">Projects</h2>
-        <ul class="projects" id="projects"></ul>
+        <ul class="projects" id="projects"><!-- hub:projects --></ul>
       </section>
 
       <section id="log" class="bl-section" aria-labelledby="log-title">
         <div class="bl-wrap bl-block">
           <h2 class="bl-heading" id="log-title">Night log</h2>
-          <div id="changelog"></div>
+          <div id="changelog"><!-- hub:changelog --></div>
         </div>
       </section>
 
       <section class="bl-section" aria-labelledby="next-title">
         <div class="bl-wrap bl-block">
           <h2 class="bl-heading" id="next-title">Coming up</h2>
-          <div id="roadmap"></div>
+          <div id="roadmap"><!-- hub:roadmap --></div>
         </div>
       </section>
 
@@ -82,7 +84,7 @@
             <textarea class="bl-field__control" id="s-text" name="text" maxlength="500" rows="4" required placeholder="A game where you…"></textarea>
             <div class="bl-field__row">
               <label class="bl-field__label bl-field__label--quiet" for="s-project">For</label>
-              <select class="bl-field__control" id="s-project" name="project"><option value="">Something new</option></select>
+              <select class="bl-field__control" id="s-project" name="project"><option value="">Something new</option><!-- hub:options --></select>
               <span class="bl-field__hint count" id="s-count" aria-live="polite">0 / 500</span>
             </div>
             <div class="hp" aria-hidden="true"><label for="s-website">Leave this empty</label><input id="s-website" name="website" tabindex="-1" autocomplete="off" /></div>

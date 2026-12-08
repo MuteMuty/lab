@@ -24,22 +24,22 @@
     <link rel="stylesheet" href="/_bl/bl.css" />
     <link rel="stylesheet" href="/_bl/theme.css" />
     <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/_bl/components/nav.js"></script>
   </head>
   <body>
     <a class="bl-skip" href="#main">Skip to content</a>
 
-    <header class="bl-nav lab-nav">
-      <div class="lab-nav__bar">
+    <header class="bl-nav bl-nav--pill lab-nav">
+      <div class="bl-nav__bar">
         <a class="bl-nav__mark" href="/" aria-label="BrightLoop Lab home">
-          <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="lab-nav__loop" d="M10 10a6 6 0 1 0 0 12c3 0 4.5-2.3 6-6s3-6 6-6a6 6 0 1 1 0 12" fill="none" style="stroke: var(--c-decor)" stroke-width="2.6" stroke-linecap="round"/><circle class="bl-nav__star" cx="10" cy="10" r="2.4"/></svg>
-          <span class="lab-nav__name">BrightLoop Lab</span>
+          <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="bl-nav__loop" d="M10 10a6 6 0 1 0 0 12c3 0 4.5-2.3 6-6s3-6 6-6a6 6 0 1 1 0 12" fill="none" style="stroke: var(--c-decor)" stroke-width="2.6" stroke-linecap="round"/><circle class="bl-nav__star" cx="10" cy="10" r="2.4" stroke-width="1.2"/></svg>
+          <span class="bl-nav__name">BrightLoop Lab</span>
         </a>
         <nav class="bl-nav__links" aria-label="Sections">
-          <span class="lab-nav__glow" aria-hidden="true"></span>
           <ul>
             <li><a href="/#play">Projects</a></li>
             <li><a href="/#log">Night log</a></li>
-            <li class="lab-nav__cta"><a href="/#suggest">Suggest an idea</a></li>
+            <li class="bl-nav__cta"><a href="/#suggest">Suggest an idea</a></li>
           </ul>
         </nav>
       </div>
@@ -48,7 +48,7 @@
     <main id="main" class="bl-section bl-wrap">
       <article class="bl-prose">
       <h1>Privacy</h1>
-      <p class="bl-prose__meta">Last updated: 7 Dec 2026</p>
+      <p class="bl-prose__meta">Last updated: 8 Dec 2026</p>
       <p class="bl-prose__lede">The lab counts a few things, so the night shift can see what people enjoy and what they actually do. This is all of it.</p>
 
       <section aria-labelledby="counted">
@@ -75,6 +75,7 @@
           <li>No cookies, nothing saved in your browser for counting, and no accounts.</li>
           <li>Counts are kept by PostHog in its EU cloud, which drops your IP address.</li>
           <li>If your browser asks sites not to track you (Do Not Track or Global Privacy Control), nothing is counted except the likes you press and, while you use Sayfold's live text, the seconds used against its daily limit (below).</li>
+          <li>The pages are hosted on Cloudflare, which processes each connection to deliver them, including your IP address, your browser's user agent and the address you asked for.</li>
         </ul>
       </section>
 

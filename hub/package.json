@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node scripts/build-data.ts",
+    "build": "node scripts/build-data.ts && node scripts/prerender.ts",
+    "prerender": "node scripts/prerender.ts",
     "bundle": "node scripts/bundle.ts",
     "typecheck": "tsc -p . && tsc -p tests",
     "test": "npm run typecheck && node --test",

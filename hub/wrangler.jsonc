@@ -2,10 +2,11 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "lab-hub",
   "main": "src/worker.ts",
-  // wrangler dev and deploy both bundle the browser code (web/) into public/app.js and public/analytics/v1.js first.
-  "build": { "command": "npm run bundle", "watch_dir": "web" },
+  // wrangler dev and deploy both bundle the browser code (web/) into public/app.js and public/analytics/v1.js
+  // first, and write public/index.html from web/index.html and the data (scripts/prerender.ts).
+  "build": { "command": "npm run bundle && npm run prerender", "watch_dir": "web" },
   "compatibility_date": "2026-11-01",
-  "assets": { "directory": "./public", "binding": "ASSETS" },
+  "assets": { "directory": "./public", "binding": "ASSETS", "not_found_handling": "404-page" },
   "d1_databases": [
     { "binding": "DB", "database_name": "lab-hub", "database_id": "b4444617-dd4a-48a3-ac8f-98d65a44a4e8", "migrations_dir": "migrations" }
   ],

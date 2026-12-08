@@ -35,8 +35,9 @@ body {
 .projects .bl-feature__copy > * + * { margin-top: var(--space-md); }
 .projects .bl-feature__copy > .actions { margin-top: var(--space-lg); }
 
-/* Likes: added to the row's head only once counts arrive, so without them the row looks as before. */
-.card .head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-xs) var(--space-sm); }
+/* Likes: added to the row's head only once counts arrive, so without them the row looks as before. The head
+ * keeps the like button's height from the start, so nothing below it moves when the button arrives. */
+.card .head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-xs) var(--space-sm); min-height: var(--size-control); }
 .card .head h3 { flex: 0 1 auto; min-width: 0; }
 .card .top { color: var(--c-ink-2); font-size: var(--text-sm); font-weight: 600; white-space: nowrap; }
 .like {
