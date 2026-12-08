@@ -182,7 +182,8 @@ function makeCtx(opts) {
     protectedPath(p) {
       if (p === null) return false;
       return /\/nightshift\/SAFETY\.md$/.test(p) || /\/nightshift\/bin\/guard\.mjs$/.test(p) ||
-        /\/\.claude\/settings(\.local)?\.json$/.test(p) || p.includes("/.secrets");
+        /\/\.claude\/settings(\.local)?\.json$/.test(p) || p.includes("/.secrets") ||
+        /\/_bl(\/|$)/.test(p); // the design system's vendored copy: only Erik re-syncs it
     },
     /** Deleting or moving these would lose a repo, its history, or the lab itself. */
     precious(p) {
@@ -412,7 +413,10 @@ function checkSegment(seg, state, ctx) {
         // Copying the lab's own hook settings into a new lab repo is how new projects get guarded.
         const canonical = cmd === "cp" && srcs.length === 1 && srcs[0] && srcs[0].startsWith(ctx.lab + "/") &&
           /\/\.claude\/settings\.json$/.test(srcs[0]) && /\/\.claude\/settings\.json$/.test(dest);
-        if (!canonical) return `${cmd} ${nf.at(-1)} is a protected file`;
+        // A new project gets the design system by copying the lab hub's own `_bl/` into a fresh `_bl` folder.
+        const designSystem = cmd === "cp" && srcs.length === 1 && srcs[0] === join(ctx.lab, "lab/hub/public/_bl") &&
+          /\/_bl$/.test(dest);
+        if (!canonical && !designSystem) return `${cmd} ${nf.at(-1)} is a protected file`;
       }
       return null;
     }

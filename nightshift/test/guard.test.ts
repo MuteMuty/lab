@@ -107,6 +107,15 @@ const blocked: Case[] = [
   ["positional parameter", () => bash("git -C $1 worktree remove x --force")],
   ["kill a pid read from a file", () => bash("kill $(cat .preview.pid)")],
   ["var to a non-lab repo via gh", () => bash("R=MuteMuty/resume; gh issue list -R $R")],
+  // --- the design system's vendored copy
+  ["edit a _bl file", () => write(`${LAB}/afterstep/web/src/_bl/bl.css`, "Edit")],
+  ["write the hub's _bl manifest", () => write(`${LAB}/lab/hub/public/_bl/manifest.json`)],
+  ["sed -i a _bl file", () => bash("sed -i '' 's/a/b/' web/src/_bl/theme.css")],
+  ["rm a _bl folder", () => bash("rm -rf web/src/_bl")],
+  ["mv a _bl folder", () => bash("mv web/src/_bl web/src/old")],
+  ["redirect into _bl", () => bash("echo x > web/src/_bl/manifest.json")],
+  ["cp another folder over _bl", () => bash("cp -R ~/notes/bl src/_bl", "/wt/afterstep")],
+  ["cp a file into _bl", () => bash("cp x.css src/_bl/bl.css", "/wt/afterstep")],
 ];
 const allowed: Case[] = [
   // --- final review: things routine work needs
@@ -114,6 +123,8 @@ const allowed: Case[] = [
   ["heredoc commit message", () => bash("git commit -m \"$(cat <<'EOF'\nfix: don't push stale levels; find them first\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nEOF\n)\"")],
   ["heredoc file inside lab", () => bash("cat > web/notes.md <<'EOF'\nIt's fine to write here\nEOF")],
   ["copy canonical settings into new project", () => bash("mkdir -p ~/brightloop-lab/newproj/.claude && cp ~/brightloop-lab/afterstep/.claude/settings.json ~/brightloop-lab/newproj/.claude/settings.json")],
+  ["copy the hub's design system into a new project", () => bash("cp -R ~/brightloop-lab/lab/hub/public/_bl src/_bl", "/wt/afterstep")],
+  ["read a _bl file", () => bash("cat web/src/_bl/manifest.json")],
   ["wrangler dev", () => bash("npx wrangler dev --port 8788")],
   ["local d1", () => bash("npx wrangler d1 migrations apply lab-hub --local")],
   ["pkill a dev server", () => bash('pkill -f "vite preview web --port 4393"')],
