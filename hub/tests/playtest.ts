@@ -373,6 +373,9 @@ try {
       cta: (() => { const a = document.querySelector<HTMLElement>(".bl-nav__cta a"); return a ? getComputedStyle(a).display !== "none" && a.getBoundingClientRect().width > 0 : false; })(),
       cloudflare: document.querySelector("main")?.textContent.replace(/\s+/g, " ").includes("The pages are hosted on Cloudflare, which processes each connection to deliver them") ?? false,
       likes: [...document.querySelectorAll("main li")].find((li) => li.querySelector("strong")?.textContent === "Likes.")?.textContent.replace(/\s+/g, " ") ?? "",
+      updated: document.querySelector("h1 + .bl-prose__meta")?.textContent.replace(/\s+/g, " ").trim() ?? "",
+      responsible: [...document.querySelectorAll("main p")].filter((x) => x.textContent.replace(/\s+/g, " ").trim() === "BrightLoopApps, Slovenia, is responsible for this site. Questions: hello@brightloopapps.com.")
+        .map((x) => x.querySelector<HTMLAnchorElement>('a[href="mailto:hello@brightloopapps.com"]')?.textContent),
     }));
     if (p.h1 !== "Privacy") fail(`privacy ${name}: heading is "${p.h1}"`);
     for (const must of ["Likes", "Page views", "Projects opened", "front page", "Afterstep", "Puzzles started", "Puzzles finished", "11–20", "used a hint", "moves you make", "puzzles solved, hints seen, lessons done", "Inkchime", "Songs started", "Songs shared", "shared song link", "your drawing in Inkchime or its song link", "No cookies", "EU", "IP address", "Do Not Track", "Global Privacy Control", "Anything you type, draw, record or upload",
@@ -382,13 +385,17 @@ try {
       // Fix round 1: the page-views list, Do Not Track with Sayfold's seconds counter, and browser storage as its own item.
       "the lab's front page, Afterstep, Inkchime or Sayfold opens", "nothing is counted except the likes you press and, while you use Sayfold's live text, the seconds used against its daily limit (below).",
       "Kept in your browser. Besides like receipts, Afterstep keeps your progress",
-      "Last updated: 8 Dec 2026", "Erik Pahor", "data controller", "hello@brightloopapps.com"]) {
+      "Erik Pahor", "data controller", "hello@brightloopapps.com"]) {
       if (!p.text.includes(must)) fail(`privacy ${name}: doesn't mention "${must}"`);
     }
     // Lines that stopped being true when Sayfold launched.
     for (const stale of ["only Afterstep keeps something", "any free text, or anything that identifies you. The one place", "Afterstep or Inkchime", "except the likes you press.", "Besides that, Afterstep"]) {
       if (p.text.includes(stale)) fail(`privacy ${name}: still says "${stale}"`);
     }
+    // lab#84: when the note was last changed, right under the heading in the lab's date style ("18 Dec 2026"), and who
+    // is responsible, in the wording Erik approved. Whoever changes the note bumps the date (see the comment beside it).
+    if (!/^Last updated: [1-9]\d? (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) 20\d\d$/.test(p.updated)) fail(`privacy ${name}: "Last updated" line under the heading is "${p.updated}"`);
+    if (p.responsible.length !== 1 || p.responsible[0] !== "hello@brightloopapps.com") fail(`privacy ${name}: responsibility line found ${p.responsible.length} times, mail link "${p.responsible[0]}"`);
     if (!p.likes.startsWith("Likes. How many times") || /Afterstep|Sayfold/.test(p.likes)) fail(`privacy ${name}: the Likes item is "${p.likes}"`);
     if (!p.foot?.startsWith("Made by Erik Pahor at BrightLoop Lab") || p.erik !== "Erik Pahor" || !p.privacy) fail(`privacy ${name}: footer is "${p.foot}"`);
     if (!p.home) fail(`privacy ${name}: no way back to the hub`);
