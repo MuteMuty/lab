@@ -4,17 +4,19 @@ On the nights it runs (02:00 to 06:00), an autonomous loop on Erik's Mac keeps t
 
 ## How a night works
 1. **Wake:** T3 starts the scheduled task in the "BrightLoop Lab" project and the **director** follows [`DIRECTOR.md`](DIRECTOR.md).
-2. **Pre-flight and maintenance:** `bin/preflight.ts` decides the kind of night and reads the lab's like counts (`/api/likes`; `null` if that fails). `log.ts start` records them in the night log, so the next run can tell what changed. Likes decide which project's polish goes first and which project the scout visits most ([`DIRECTOR.md`](DIRECTOR.md), lab#19). It also asks PostHog for each project's last 7 days, with a read-only key it reads from `~/brightloop-lab/.secrets/posthog.env` itself (`bin/usage.ts`, lab#72): visitors, games started and finished. A project people start but rarely finish gets the next scout, and the morning report has a usage line. `bin/maintain.ts` does cheap chores, such as keeping Afterstep's puzzles 21 days ahead.
+2. **Pre-flight and maintenance:** `bin/preflight.ts` decides the kind of night and reads the lab's like counts (`/api/likes`; `null` if that fails). `log.ts start` records them in the night log, so the next run can tell what changed. Likes decide which project's polish goes first and which project the scout visits most ([`DIRECTOR.md`](DIRECTOR.md), lab#19). It also asks PostHog for each project's last 7 days, with a read-only key it reads from `~/brightloop-lab/.secrets/posthog.env` itself (`bin/usage.ts`, lab#72): visitors, games started and finished. A project people start but rarely finish gets the next scout, and the morning report mentions visitors when they move. `bin/maintain.ts` does cheap chores, such as keeping Afterstep's puzzles 21 days ahead.
 3. **Suggestions:** visitor ideas from lab.brightloopapps.com are screened by a model with no tools (`bin/screen.ts`), and good ones become issues.
-4. **Scouting:** when the queue runs low, a **scout** explores a live project and the director files what it finds as `polish` issues ([brief](briefs/scout.md)), so a big dial never sits idle.
-5. **Building:** for each task, a **builder** opens a PR ([brief](briefs/builder.md)), and an independent **playtester** checks it ([brief](briefs/playtester.md)). Only a PASS is merged and deployed (`bin/deploy.ts`), and a failing live check rolls back automatically.
-6. **Report:** the director posts the morning report and commits the night log to [`logs/`](logs/).
+4. **Toys:** most of each night goes to new, original browser toys in the spirit of neal.fun (DIRECTOR.md 4b). An **inventor** ([brief](briefs/inventor.md)) proposes ideas, the director files them as `toy` issues, and builders make one toy at a time, from first playable slice to launch. Erik vetoes an idea by labelling it `parked`.
+5. **Scouting:** when the queue runs low, a **scout** explores a live project and the director files what it finds as `polish` issues ([brief](briefs/scout.md)), so a big dial never sits idle.
+6. **Building:** for each task, a **builder** opens a PR ([brief](briefs/builder.md)), and an independent **playtester** checks it ([brief](briefs/playtester.md)). Only a PASS is merged and deployed (`bin/deploy.ts`), and a failing live check rolls back automatically.
+7. **Report:** the director posts a short morning report with only what's new and commits the night log to [`logs/`](logs/).
 
 ## Controls for Erik
 | Want to… | Do this |
 |---|---|
 | Use less of the Claude plan for a while | `~/brightloop-lab/dial low --until monday` (levels: off, low, normal, high, max) |
 | Use as much of the plan as the night allows | `~/brightloop-lab/dial max`: keeps building until 05:15, two tasks at once, Opus builders |
+| Veto a toy idea | add the `parked` label to its `toy` issue in MuteMuty/lab |
 | See the current setting | `~/brightloop-lab/dial` |
 | Give it a day you won't use the agents | Today: `~/brightloop-lab/dayshift` (works until 23:00), or `--until 18:00` / `--hours 5` / `--from 13:00`. Tomorrow, planned tonight: `dayshift --tomorrow` (06:30–23:00). Add `--rehearsal` for a dry run. Check with `dayshift status`; cancel with `dayshift stop` |
 | Stop everything immediately | `touch ~/brightloop-lab/STOP` (delete the file to resume) |
