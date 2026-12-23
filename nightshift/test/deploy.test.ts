@@ -153,3 +153,51 @@ test("reports the URLs wrangler printed, so a workers.dev preview can be found",
   const r = await deploy("preview", { ...base, runner, smokeFn: async () => ({ ok: false, results: [] }) });
   assert.deepEqual(r.urls, ["https://preview.example-sub.workers.dev"]);
 });
+
+// --- required response headers (lab#177)
+import { smokeUrls } from "../bin/smoke.ts";
+/** The real smoke test with a fake fetch: `headers(n)` is what the live site sends on the nth smoke test. */
+const headerSmoke = (headers: (n: number) => Record<string, string>) => {
+  let n = 0;
+  return async () => {
+    const h = new Headers(headers(++n));
+    return smokeUrls("https://x.example.com", [{ path: "/", headers: ["content-security-policy"] }], { fetchFn: async () => ({ status: 200, headers: h, json: async () => ({}) }) });
+  };
+};
+const CSP = { "content-security-policy": "default-src 'self'" };
+
+test("a deploy that loses a required header rolls back", async () => {
+  const { runner, calls } = fakeRunner();
+  const r = await deploy("afterstep", { ...base, runner, smokeFn: headerSmoke((n) => (n === 1 ? CSP : {})) });
+  assert.deepEqual([r.ok, r.step, r.wasHealthy, r.rolledBack], [false, "smoke", true, true]);
+  assert.deepEqual(r.smoke?.results[0]?.missing, ["content-security-policy"]);
+  assert.ok(calls.some((c) => c.includes(`wrangler rollback ${PREV}`)));
+});
+
+test("the deploy that first adds a required header can still roll back: the old site was up", async () => {
+  const added = fakeRunner();
+  const ok = await deploy("afterstep", { ...base, runner: added.runner, smokeFn: headerSmoke((n) => (n === 1 ? {} : CSP)) });
+  assert.deepEqual([ok.ok, ok.wasHealthy], [true, true]);
+  const { runner } = fakeRunner();
+  const failed = await deploy("afterstep", { ...base, runner, smokeFn: headerSmoke(() => ({})) });
+  assert.deepEqual([failed.ok, failed.rolledBack], [false, true]);
+});
+
+test("restore never rolls back a site that is up but misses a header: it reports it", async () => {
+  const { runner, calls } = fakeRunner();
+  const sf = stateFile();
+  writeFileSync(sf, JSON.stringify({ afterstep: { versionId: PREV, at: "2026-11-11T01:00:00Z" } }));
+  const r = await restore("afterstep", { ...base, runner, stateFile: sf, smokeFn: headerSmoke(() => ({})) });
+  assert.deepEqual([r.ok, r.action], [false, "none"]);
+  assert.match(r.error ?? "", /up.*\/ \(content-security-policy\)/);
+  assert.equal(calls.length, 0);
+});
+
+test("restore that brings a site back up without a required header says so, but doesn't need Erik", async () => {
+  const { runner } = fakeRunner();
+  const sf = stateFile();
+  writeFileSync(sf, JSON.stringify({ afterstep: { versionId: PREV, at: "2026-11-11T01:00:00Z" } }));
+  let n = 0;
+  const r = await restore("afterstep", { ...base, runner, stateFile: sf, smokeFn: async () => (++n === 1 ? { ok: false, results: [] } : { ok: false, up: true, results: [] }) });
+  assert.deepEqual([r.ok, r.action, r.needsErik], [false, "rolled back", false]);
+});

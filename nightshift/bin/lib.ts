@@ -16,13 +16,16 @@ export type Project = {
   subdomain?: string;
 };
 
+/** One smoke-test address: a path that must answer 200, optionally with response headers it must send (by name). */
+export type SmokePath = string | { path: string; headers?: string[] };
+
 /** A project's lab.json: how the night shift installs, tests, serves and deploys it. */
 export type Contract = {
   name?: string;
   url: string;
   worker?: string;
   commands?: Partial<Record<"install" | "test" | "build" | "serve" | "playtest" | "deploy" | "maintenance", string>>;
-  smoke?: string[];
+  smoke?: SmokePath[];
 };
 
 /** One step of the usage dial (config.json "levels"). */
