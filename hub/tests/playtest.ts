@@ -393,7 +393,7 @@ try {
     if (p.h1 !== "Privacy") fail(`privacy ${name}: heading is "${p.h1}"`);
     for (const must of ["Likes", "Page views", "Projects opened", "front page", "Afterstep", "Puzzles started", "Puzzles finished", "11–20", "used a hint", "moves you make", "puzzles solved, hints seen, lessons done", "Inkchime", "Songs started", "Songs shared", "shared song link", "your drawing in Inkchime or its song link", "No cookies", "EU", "IP address", "Do Not Track", "Global Privacy Control", "Anything you type, draw, record or upload",
       // Sayfold (lab#109): its events as its allow-list has them, and its live text named with its processor.
-      "Sayfold", "Recordings started", "Recordings finished", "30–59 seconds", "WebGPU", "Ideas sent", "never the repo, your token, the labels or any of the words",
+      "Sayfold", "Recordings started", "Recordings finished", "30–59 seconds", "otherwise the speech model in your browser.", "Ideas sent", "never the repo, your token, the labels or any of the words",
       "Cloudflare Workers AI", "Deepgram Flux", "Llama 3.3 70B", "doesn't store or log", "to train models", "hash of your IP address", "midnight UTC", "only when you press Send", "cache storage", "Remember on this device", "There are two exceptions. What you say to Sayfold",
       // Fix round 1: the page-views list, Do Not Track with Sayfold's seconds counter, and browser storage as its own item.
       "the lab's front page, Afterstep, Inkchime or Sayfold opens", "nothing is counted except the likes you press and, while you use Sayfold's live text, the seconds used against its daily limit (below).",
@@ -401,8 +401,8 @@ try {
       "Erik Pahor", "data controller", "hello@brightloopapps.com"]) {
       if (!p.text.includes(must)) fail(`privacy ${name}: doesn't mention "${must}"`);
     }
-    // Lines that stopped being true when Sayfold launched.
-    for (const stale of ["only Afterstep keeps something", "any free text, or anything that identifies you. The one place", "Afterstep or Inkchime", "except the likes you press.", "Besides that, Afterstep"]) {
+    // Lines that stopped being true when Sayfold launched or dropped WebGPU.
+    for (const stale of ["only Afterstep keeps something", "any free text, or anything that identifies you. The one place", "Afterstep or Inkchime", "except the likes you press.", "Besides that, Afterstep", "WebGPU"]) {
       if (p.text.includes(stale)) fail(`privacy ${name}: still says "${stale}"`);
     }
     // lab#84: when the note was last changed, right under the heading in the lab's date style ("18 Dec 2026"), and who
