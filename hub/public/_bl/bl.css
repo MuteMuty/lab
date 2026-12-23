@@ -567,6 +567,7 @@ hr {
 /* The star's light, low behind the address. It does not move. */
 .bl-contact::before {
   content: "";
+  pointer-events: none;
   position: absolute;
   z-index: -1;
   left: 50%;
@@ -668,6 +669,7 @@ hr {
 /* The title bar with the three window buttons. */
 .bl-desktop__window::before {
   content: "";
+  pointer-events: none;
   position: absolute;
   inset: 0 0 auto;
   height: 3.4cqw;
@@ -1510,6 +1512,7 @@ textarea.bl-field__control {
 /* Soft light behind the screen. */
 .bl-mac::before {
   content: "";
+  pointer-events: none;
   position: absolute;
   z-index: -1;
   top: 46%;
@@ -1569,6 +1572,7 @@ textarea.bl-field__control {
    height), drawn from the lid so it paints over the base. */
 .bl-mac__screen::after {
   content: "";
+  pointer-events: none;
   position: absolute;
   z-index: 1;
   top: 100%;
@@ -1839,6 +1843,7 @@ html:has(.bl-nav--pill) { scroll-padding-top: var(--space-80); }
 }
 .bl-nav__glow::after {
   content: "";
+  pointer-events: none;
   position: absolute;
   left: 50%;
   bottom: 1px;
@@ -1990,6 +1995,7 @@ html:has(.bl-nav--pill) { scroll-padding-top: var(--space-80); }
 /* The titanium band, lit from the top left. */
 .bl-phone::before {
   content: "";
+  pointer-events: none;
   position: absolute;
   inset: calc(var(--_u) * -0.6);
   z-index: 0;
@@ -2006,6 +2012,7 @@ html:has(.bl-nav--pill) { scroll-padding-top: var(--space-80); }
 /* The side buttons: two on the left, one on the right, behind the band. */
 .bl-phone::after {
   content: "";
+  pointer-events: none;
   position: absolute;
   z-index: -1;
   top: 26%;
@@ -2032,6 +2039,7 @@ html:has(.bl-nav--pill) { scroll-padding-top: var(--space-80); }
 /* The island. */
 .bl-phone__screen::after {
   content: "";
+  pointer-events: none;
   position: absolute;
   top: calc(var(--_u) * 5.2);
   left: 50%;
@@ -2092,6 +2100,7 @@ html:has(.bl-nav--pill) { scroll-padding-top: var(--space-80); }
 /* The light the screens throw into the room. */
 .bl-phones::before {
   content: "";
+  pointer-events: none;
   position: absolute;
   z-index: -1;
   top: 52%;
@@ -2447,6 +2456,7 @@ html:has(.bl-nav--pill) { scroll-padding-top: var(--space-80); }
 
 .bl-shot::before {
   content: "";
+  pointer-events: none;
   position: absolute;
   z-index: -1;
   inset: -20%;
@@ -2672,10 +2682,10 @@ html:has(.bl-nav--pill) { scroll-padding-top: var(--space-80); }
  *                            (8.5rem on phones up to 480px wide)
  *   .bl-toy-button--sm/--lg  6rem / 12rem; the text and the level ring scale with it
  *   --bl-toy-level           0 to 1, set by the toy's script (a microphone's level):
- *                            a soft ring of the action colour grows around the button
+ *                            a soft ring of the fill colour grows around the button
  *                            by up to --bl-toy-reach. Leave that much room around it
- *   .bl-toy-button--live     running (listening, playing): paper fill, ink text and an
- *                            action-colour border, not an outline, so the focus ring
+ *   .bl-toy-button--live     running (listening, playing): paper fill, ink text and a
+ *                            border in the fill colour, not an outline, so the focus ring
  *                            still shows. The label says how to stop ("Stop")
  *   .bl-toy-button--pill     a 44px pill in the font around it, for a main control that
  *                            sits in a row of other controls (Inkchime's Play), with
@@ -2694,7 +2704,8 @@ html:has(.bl-nav--pill) { scroll-padding-top: var(--space-80); }
  * (Inkchime's Play is ink on paper):
  *   --bl-toy-fill      the fill, rings and live border (default --c-action)
  *   --bl-toy-on-fill   the label (default --c-on-action)
- *   --bl-toy-hover     the fill under a hovering pointer (default: the fill 12% towards the ink)
+ *   --bl-toy-hover     the fill under a hovering pointer (default: the fill 12% towards the
+ *                      ink; set it when the fill is the ink, or hover changes nothing)
  */
 
 .bl-toy-button {
