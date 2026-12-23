@@ -15,7 +15,7 @@ A good toy:
 - **Five seconds to the first fun.** No instructions, sign-up, key or loading wait. The first click or tap already does something.
 - **Has a share moment.** Something a visitor wants to show someone: a surprising result, a "wait, really?", something they made, a number about themselves. Say exactly what it is.
 - **Has a twist.** Pick a feeling and find a fresh angle on it: wonder, a sense of scale, discovery, a silly-but-clever premise, a satisfying thing to poke at, a gentle challenge, learning something true by playing.
-- **Fits the lab.** Everything runs in the browser. No accounts, no ads, no server keeping or seeing what visitors make or type (SAFETY.md, "Lab defaults"). Facts it shows must be true and citable. Works on a phone and a laptop.
+- **Fits the lab.** Everything runs in the browser. No accounts, no ads, no server keeping or seeing what visitors make or type (SAFETY.md, "Lab defaults"). Facts it shows must be true and citable. Works on a phone and a laptop. It is built from the lab's design system: the shared nav and footer, the theme's colours and type, and one big round main control (`bl-toy-button`) where a toy has one. Its own look lives inside the toy (a canvas, a board), not in its own buttons and chrome.
 - **Is buildable.** The core is playable after one night of one builder (about an hour) and launchable within three. Web platform only: Canvas, SVG, Web Audio, WebGPU, WASM, device sensors with permission, data bundled into the page. Original assets only, made in code or by the builder.
 
 ## Steps
