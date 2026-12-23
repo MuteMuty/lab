@@ -16,6 +16,7 @@ body {
 /* ── Header: the design system's bl-nav--pill (folded by /_bl/components/nav.js), in the hub's own look:
  * the pill's glass is the page's paper, and the loop's bright point is ink on the dawn-coloured loop. */
 .lab-nav {
+  container-type: inline-size;
   --bl-nav-bg: color-mix(in oklab, var(--c-paper) 78%, transparent);
   --bl-nav-star: var(--c-ink);
   --bl-nav-margin: 0rem; /* the pill runs to the header's padding, so all three links fit on a phone */
@@ -49,12 +50,42 @@ body {
   white-space: normal;
 }
 .lab-nav.is-compact {
+  padding-top: min(var(--space-sm), 12px);
+  padding-inline: min(var(--space-sm), 12px);
+}
+.lab-nav.is-compact > .bl-nav__bar,
+.lab-nav .bl-nav__ghost > .bl-nav__bar {
+  padding-block: min(var(--space-2xs), 4px);
+}
+.lab-nav.is-compact.is-tight > .bl-nav__bar,
+.lab-nav.is-tight .bl-nav__ghost > .bl-nav__bar {
+  padding-inline: min(var(--space-xs), 8px);
+}
+.lab-nav.is-compact > .bl-nav__bar .bl-nav__mark,
+.lab-nav .bl-nav__ghost .bl-nav__mark {
+  padding-inline: min(var(--space-2xs), 4px) min(var(--space-6), 6px);
+}
+.lab-nav.is-compact > .bl-nav__bar .bl-nav__links a,
+.lab-nav .bl-nav__ghost .bl-nav__links a {
   padding-inline: min(var(--space-sm), 12px);
 }
 .lab-nav.is-compact > .bl-nav__bar {
   flex-wrap: wrap;
   justify-content: center;
   border-radius: var(--radius-shot);
+}
+.lab-nav.is-compact > .bl-nav__bar .bl-nav__glow {
+  bottom: auto;
+  height: var(--size-nav-item);
+}
+@container (max-width: 18rem) {
+  .lab-nav.is-compact > .bl-nav__bar {
+    width: fit-content;
+    padding-inline: min(var(--space-xs), 8px);
+  }
+  .lab-nav.is-compact > .bl-nav__bar .bl-nav__cta {
+    display: none;
+  }
 }
 .lab-nav.is-compact > .bl-nav__bar .bl-nav__links {
   min-width: 0;
@@ -71,6 +102,15 @@ body {
 @media (max-width: 760px) {
   .lab-nav:not(.is-compact) {
     padding-top: min(var(--space-20), 20px);
+  }
+  .lab-nav:not(.is-compact) > .bl-nav__bar {
+    position: relative;
+  }
+  .lab-nav:not(.is-compact) > .bl-nav__bar .bl-nav__links {
+    position: static;
+  }
+  .lab-nav:not(.is-compact) > .bl-nav__bar .bl-nav__glow {
+    display: none;
   }
   .lab-nav:not(.is-compact) > .bl-nav__bar .bl-nav__cta a {
     margin-left: 0;
@@ -91,16 +131,16 @@ body {
     clip-path: inset(50%);
     pointer-events: none;
   }
-  .lab-nav:not(.is-compact) > .bl-nav__bar li:not(.bl-nav__cta):not(:focus-within) a {
-    max-width: 1px;
-    padding-inline: 0;
-    overflow: hidden;
+  .lab-nav:not(.is-compact) > .bl-nav__bar li:not(.bl-nav__cta) a {
+    padding-inline: min(var(--space-sm), 12px);
   }
   .lab-nav:not(.is-compact) > .bl-nav__bar li:not(.bl-nav__cta):focus-within {
-    position: fixed;
-    top: var(--space-56);
+    position: absolute;
+    top: calc(100% + var(--space-2xs));
     left: 50%;
     transform: translateX(-50%);
+    width: max-content;
+    max-width: 100%;
     z-index: 20;
     background: var(--c-paper-2);
     border: 1px solid var(--c-rule);
