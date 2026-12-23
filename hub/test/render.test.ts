@@ -45,3 +45,13 @@ test("the template has each slot once, and the page fills them all", () => {
   assert.match(html, /Suggested by a visitor/);
   assert.throws(() => renderPage("<p></p>", { projects, changes: [], roadmap: [] }), /hub:shift/);
 });
+
+test("meta and share descriptions cover tools as well as games", () => {
+  const meta = template.match(/<meta name="description" content="([^"]+)"/)?.[1] ?? "";
+  const og = template.match(/<meta property="og:description" content="([^"]+)"/)?.[1] ?? "";
+  for (const [label, text] of [["meta", meta], ["og", og]] as const) {
+    assert.match(text, /\bgames\b/i, `${label} description mentions games`);
+    assert.match(text, /\btools\b/i, `${label} description mentions tools`);
+    assert.ok(text.length <= 160, `${label} description is ${text.length} chars (max 160)`);
+  }
+});
