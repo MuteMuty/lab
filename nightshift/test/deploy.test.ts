@@ -198,8 +198,9 @@ test("restore that brings a site back up without a required header says so, but 
   const sf = stateFile();
   writeFileSync(sf, JSON.stringify({ afterstep: { versionId: PREV, at: "2026-11-11T01:00:00Z" } }));
   let n = 0;
-  const r = await restore("afterstep", { ...base, runner, stateFile: sf, smokeFn: async () => (++n === 1 ? { ok: false, results: [] } : { ok: false, up: true, results: [] }) });
+  const r = await restore("afterstep", { ...base, runner, stateFile: sf, smokeFn: async () => (++n === 1 ? { ok: false, results: [] } : { ok: false, up: true, results: [{ path: "/", status: 200, via: "local", missing: ["content-security-policy"] }] }) });
   assert.deepEqual([r.ok, r.action, r.needsErik], [false, "rolled back", false]);
+  assert.match(r.error ?? "", /up.*\/ \(content-security-policy\)/);
 });
 
 // --- a project's own post-deploy check (lab#139)
