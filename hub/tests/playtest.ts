@@ -121,6 +121,19 @@ try {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     if (overflow) fail(`${name}: horizontal scroll at ${viewport.width}px`);
     if (!(await page.$('.bl-footer a[href="/privacy"]'))) fail(`${name}: the footer doesn't link the privacy note`);
+    // Keyboard users can reach Projects and Night log at the top of the page, even on phones (lab#129).
+    if (viewport.width <= 760) {
+      for (const href of ["#play", "#log"]) {
+        const a = page.locator(`.lab-nav > .bl-nav__bar .bl-nav__links a[href="${href}"]`);
+        await a.focus();
+        const box = await a.boundingBox();
+        const focused = await a.evaluate((el) => document.activeElement === el);
+        if (!focused || !box || box.width < 20 || box.x < 0 || box.x + box.width > viewport.width) {
+          fail(`${name}: nav link ${href} not reachable by keyboard at scrollY=0 (${JSON.stringify(box)})`);
+        }
+      }
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    }
     await page.screenshot({ path: join(out, `${name}-hub.png`), fullPage: true });
 
     // The header folds into a small floating pill on scroll; everything in it must sit inside the pill.
@@ -411,9 +424,32 @@ try {
     if (!p.cloudflare) fail(`privacy ${name}: doesn't say Cloudflare hosts the pages`);
     await page.evaluate(() => scrollTo(0, 400));
     await page.waitForTimeout(800);
-    const fold = await page.evaluate(() => ({ compact: document.querySelector(".lab-nav")?.classList.contains("is-compact"), h: Math.round(document.querySelector(".lab-nav > .bl-nav__bar")?.getBoundingClientRect().height ?? 0) }));
+    const fold = await page.evaluate(() => {
+      const bar = document.querySelector(".lab-nav > .bl-nav__bar");
+      const br = bar?.getBoundingClientRect();
+      const proj = bar?.querySelector<HTMLAnchorElement>('.bl-nav__links a[href="/#play"]');
+      const pr = proj?.getBoundingClientRect();
+      return {
+        compact: document.querySelector(".lab-nav")?.classList.contains("is-compact"),
+        h: Math.round(br?.height ?? 0),
+        projectsVisible: Boolean(proj && pr && br && getComputedStyle(proj).display !== "none" && pr.width > 20 && pr.left >= br.left - 0.5 && pr.right <= br.right + 0.5),
+      };
+    });
     if (!fold.compact || fold.h > 46) fail(`privacy ${name}: header didn't fold into the pill on scroll (${JSON.stringify(fold)})`);
+    if (!fold.projectsVisible) fail(`privacy ${name}: Projects link not visible inside the scrolled pill (${JSON.stringify(fold)})`);
     await page.evaluate(() => scrollTo(0, 0));
+    if (viewport.width <= 760) {
+      for (const href of ["/#play", "/#log"]) {
+        const a = page.locator(`.lab-nav > .bl-nav__bar .bl-nav__links a[href="${href}"]`);
+        await a.focus();
+        const box = await a.boundingBox();
+        const focused = await a.evaluate((el) => document.activeElement === el);
+        if (!focused || !box || box.width < 20 || box.x < 0 || box.x + box.width > viewport.width) {
+          fail(`privacy ${name}: nav link ${href} not reachable by keyboard at scrollY=0 (${JSON.stringify(box)})`);
+        }
+      }
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    }
     for (const l of await leftovers(page)) fail(`privacy ${name}: left ${l}`);
     await page.screenshot({ path: join(out, `${name}-privacy.png`), fullPage: true });
     await page.close();

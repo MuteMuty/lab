@@ -21,6 +21,45 @@ body {
   --bl-nav-margin: 0rem; /* the pill runs to the header's padding, so all three links fit on a phone */
 }
 
+@media (max-width: 760px) {
+  /* bl-nav--pill hides section links with display: none above the fold on phones; keep them
+   * reachable by keyboard and screen readers, revealing the focused link below the top row. */
+  .lab-nav:not(.is-compact) > .bl-nav__bar li:not(.bl-nav__cta) {
+    display: block;
+  }
+  .lab-nav:not(.is-compact) > .bl-nav__bar li:not(.bl-nav__cta):not(:focus-within) {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    pointer-events: none;
+  }
+  .lab-nav:not(.is-compact) > .bl-nav__bar li:not(.bl-nav__cta):not(:focus-within) a {
+    max-width: 1px;
+    padding-inline: 0;
+    overflow: hidden;
+  }
+  .lab-nav:not(.is-compact) > .bl-nav__bar li:not(.bl-nav__cta):focus-within {
+    position: fixed;
+    top: var(--space-56);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 20;
+    background: var(--c-paper-2);
+    border: 1px solid var(--c-rule);
+    border-radius: var(--radius-pill);
+    box-shadow: 0 var(--space-14) var(--space-34) var(--size-icon-glow-spread) var(--bl-nav-shade);
+    pointer-events: auto;
+  }
+  .lab-nav:not(.is-compact) > .bl-nav__bar li:not(.bl-nav__cta):focus-within a {
+    color: var(--c-ink);
+  }
+}
+
 /* ── Hero ─────────────────────────────────────────────────────────────────── */
 .hero .bl-lead { max-width: var(--size-lead-app); margin-top: var(--space-lg); }
 .shift { margin-top: var(--space-lg); color: var(--c-ink-2); font-size: var(--text-small); }
