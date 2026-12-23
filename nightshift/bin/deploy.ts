@@ -238,9 +238,14 @@ export type Cli =
   | { mode: "bundle"; project: string; dir: string }
   | { mode: "error"; error: string };
 
-/** `argv` without node and the script. --dir is refused unless it's a dry run: only the main checkout is ever deployed. */
+/**
+ * `argv` without node and the script. An unknown flag is refused, so a typo (--dryrun) never becomes a real deploy.
+ * --dir is refused unless it's a dry run: only the main checkout is ever deployed.
+ */
 export function parseCli(argv: string[], env: NodeJS.ProcessEnv): Cli {
   const project = argv[0]!;
+  const unknown = argv.slice(1).find((a) => a.startsWith("-") && !["--dry-run", "--restore", "--dir"].includes(a) && !a.startsWith("--dir="));
+  if (unknown) return { mode: "error", error: `unknown flag ${unknown} (known: --dry-run, --dir <worktree>, --restore)` };
   const dryRun = argv.includes("--dry-run") || env.DRY_RUN === "1";
   const restoring = argv.includes("--restore");
   const at = argv.findIndex((a) => a === "--dir" || a.startsWith("--dir="));

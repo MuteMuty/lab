@@ -1,7 +1,7 @@
 // deploy.ts <project> --dry-run --dir <worktree>: wrangler bundles the Worker, and nothing is ever uploaded (lab#111).
-import { test } from "node:test";
+import { after, test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { bundleCheck, parseCli } from "../bin/deploy.ts";
@@ -9,8 +9,12 @@ import type { Project, RunOptions, Runner } from "../bin/lib.ts";
 
 const project: Project = { name: "sayfold", repo: "MuteMuty/sayfold", path: "sayfold", worker: "sayfold", public: true };
 
+const made: string[] = [];
+after(() => { for (const dir of made) rmSync(dir, { recursive: true, force: true }); });
+
 function worktree({ lab = { name: "sayfold", url: "https://x", commands: { build: "npm run build", deploy: "npm run check && npx wrangler deploy" } } as object | null, route = "sayfold.brightloopapps.com" } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "ns-bundle-"));
+  made.push(dir);
   if (lab) writeFileSync(join(dir, "lab.json"), JSON.stringify(lab));
   writeFileSync(join(dir, "wrangler.jsonc"), `{ "name": "sayfold", "routes": [{ "pattern": "${route}" }] }`);
   return dir;
@@ -88,4 +92,13 @@ test("without --dir the command line means what it always did", () => {
   assert.deepEqual(parseCli(["sayfold", "--dry-run"], {}), { mode: "deploy", project: "sayfold", dryRun: true });
   assert.deepEqual(parseCli(["sayfold"], { DRY_RUN: "1" }), { mode: "deploy", project: "sayfold", dryRun: true });
   assert.deepEqual(parseCli(["sayfold", "--restore"], {}), { mode: "restore", project: "sayfold" });
+});
+
+test("an unknown flag is refused, so a typo never becomes a real deploy", () => {
+  for (const flag of ["--dryrun", "--dry-run=1", "--dry_run", "--Dry-Run", "-n", "--restored", "--dirr=/wt/x"]) {
+    const r = parseCli(["sayfold", flag], {});
+    assert.equal(r.mode, "error", flag);
+    assert.ok(r.mode === "error" && r.error.includes(flag));
+  }
+  assert.equal(parseCli(["sayfold", "--dry-run", "--dir", "/wt/x", "--outdir"], {}).mode, "error");
 });
