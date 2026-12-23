@@ -201,3 +201,82 @@ test("restore that brings a site back up without a required header says so, but 
   const r = await restore("afterstep", { ...base, runner, stateFile: sf, smokeFn: async () => (++n === 1 ? { ok: false, results: [] } : { ok: false, up: true, results: [] }) });
   assert.deepEqual([r.ok, r.action, r.needsErik], [false, "rolled back", false]);
 });
+
+// --- a project's own post-deploy check (lab#139)
+import { run, type RunOptions } from "../bin/lib.ts";
+const CHECK = "node scripts/check-headers.ts {url}";
+const checked = { ...contract, url: "https://x.example.com/", commands: { ...contract.commands, postdeploy: CHECK } };
+/** Like fakeRunner, with the post-deploy check exiting with `codes` in turn (the last one repeats). */
+function checkRunner(...codes: number[]) {
+  const { runner: inner, calls } = fakeRunner();
+  const checks: { line: string; opts: RunOptions }[] = [];
+  const runner: Runner = (cmd, args = [], opts = {}) => {
+    const line = [cmd, ...args].join(" ");
+    if (!line.includes("check-headers")) return inner(cmd, args, opts);
+    calls.push(line);
+    checks.push({ line, opts });
+    const code = codes[Math.min(checks.length, codes.length) - 1]!;
+    return { code, stdout: code ? "headers: 1 problem(s)" : "headers: OK", stderr: code ? "FAIL /: Cache-Control is null\n" : "" };
+  };
+  return { runner, calls, checks };
+}
+const healthy = async () => ({ ok: true, results: [] });
+
+test("the post-deploy check runs once after the deploy, with the live URL and without the Cloudflare key", async () => {
+  const { runner, calls, checks } = checkRunner(0);
+  const sf = stateFile();
+  const r = await deploy("afterstep", { ...base, contract: checked, runner, stateFile: sf, smokeFn: healthy });
+  assert.deepEqual([r.ok, r.rolledBack, r.check?.ok], [true, false, true]);
+  assert.equal(checks.length, 1);
+  assert.equal(checks[0]!.line, "sh -c node scripts/check-headers.ts https://x.example.com");
+  assert.ok(calls.findIndex((c) => c.includes("check-headers")) > calls.findIndex((c) => c.includes("wrangler deploy")));
+  assert.equal(checks[0]!.opts.cwd, "/lab/afterstep");
+  const given = checks[0]!.opts.env!;
+  assert.ok("CLOUDFLARE_API_TOKEN" in given && given.CLOUDFLARE_API_TOKEN === undefined, "the key is taken out");
+  assert.ok(checks[0]!.opts.timeout! > 0, "a check that hangs can't hold up the rollback");
+  assert.equal(JSON.parse(readFileSync(sf, "utf8")).afterstep.versionId, NEXT);
+});
+
+test("a failing post-deploy check rolls back like a failed smoke test", async () => {
+  const { runner, calls, checks } = checkRunner(1);
+  const sf = stateFile();
+  const r = await deploy("afterstep", { ...base, contract: checked, runner, stateFile: sf, smokeFn: healthy });
+  assert.deepEqual([r.ok, r.step, r.rolledBack, r.check?.ok], [false, "smoke", true, false]);
+  assert.match(r.check?.output ?? "", /FAIL \/: Cache-Control/);
+  assert.match(r.error ?? "", /post-deploy check/);
+  assert.equal(checks.length, 6);
+  assert.ok(calls.some((c) => c.includes(`wrangler rollback ${PREV}`)));
+  assert.equal(JSON.parse(readFileSync(sf, "utf8")).afterstep.versionId, PREV, "the bad version is never remembered as good");
+});
+
+test("a post-deploy check that passes on a later try (the new version still spreading) is fine", async () => {
+  const { runner, checks } = checkRunner(1, 1, 0);
+  const r = await deploy("afterstep", { ...base, contract: checked, runner, stateFile: stateFile(), smokeFn: healthy });
+  assert.deepEqual([r.ok, r.check?.ok, r.error, checks.length], [true, true, undefined, 3]);
+});
+
+test("the post-deploy check waits for a passing smoke test, and a dry run skips it", async () => {
+  const down = checkRunner(0);
+  let n = 0;
+  const r = await deploy("afterstep", { ...base, contract: checked, runner: down.runner, smokeFn: async () => ({ ok: ++n === 1, results: [] }) });
+  assert.deepEqual([r.ok, r.rolledBack, down.checks.length], [false, true, 0]);
+  const dry = checkRunner(0);
+  await deploy("afterstep", { ...base, contract: checked, runner: dry.runner, dryRun: true, smokeFn: healthy });
+  assert.equal(dry.checks.length, 0);
+});
+
+test("without a post-deploy check, nothing extra runs and the result has no check", async () => {
+  const { runner, calls } = fakeRunner();
+  const r = await deploy("afterstep", { ...base, runner, smokeFn: healthy });
+  assert.equal(r.ok, true);
+  assert.equal("check" in r, false);
+  assert.deepEqual(calls, ["npx wrangler deployments list --json", "sh -c npm run build", "sh -c npx wrangler deploy"]);
+});
+
+test("run gives up on a command at its timeout, even when a child of it still holds the output", () => {
+  const t = Date.now();
+  const r = run("sh", ["-c", "sleep 6; echo done"], { timeout: 300 });
+  assert.notEqual(r.code, 0);
+  assert.match(r.stderr, /ETIMEDOUT/);
+  assert.ok(Date.now() - t < 5000);
+});

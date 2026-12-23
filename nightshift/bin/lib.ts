@@ -24,7 +24,7 @@ export type Contract = {
   name?: string;
   url: string;
   worker?: string;
-  commands?: Partial<Record<"install" | "test" | "build" | "serve" | "playtest" | "deploy" | "maintenance", string>>;
+  commands?: Partial<Record<"install" | "test" | "build" | "serve" | "playtest" | "deploy" | "postdeploy" | "maintenance", string>>;
   smoke?: SmokePath[];
 };
 
@@ -49,7 +49,7 @@ export type Config = {
 };
 
 export type RunResult = { code: number; stdout: string; stderr: string };
-export type RunOptions = { cwd?: string; env?: NodeJS.ProcessEnv; input?: string };
+export type RunOptions = { cwd?: string; env?: NodeJS.ProcessEnv; input?: string; timeout?: number };
 export type Runner = (cmd: string, args?: string[], opts?: RunOptions) => RunResult;
 
 export const LAB = process.env.LAB_ROOT || join(homedir(), "brightloop-lab");
@@ -69,9 +69,9 @@ export function localDate(d = new Date()): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-export const run: Runner = (cmd, args = [], { cwd, env, input } = {}) => {
+export const run: Runner = (cmd, args = [], { cwd, env, input, timeout } = {}) => {
   const r = spawnSync(cmd, args, {
-    cwd, input, encoding: "utf8", env: { ...process.env, ...env }, maxBuffer: 64 * 1024 * 1024,
+    cwd, input, timeout, encoding: "utf8", env: { ...process.env, ...env }, maxBuffer: 64 * 1024 * 1024,
   });
   return { code: r.status ?? 1, stdout: r.stdout ?? "", stderr: (r.stderr ?? "") + (r.error ? String(r.error) : "") };
 };
