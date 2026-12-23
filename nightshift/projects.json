@@ -44,5 +44,12 @@
     "path": "sayfold",
     "worker": "sayfold",
     "public": true
+  },
+  {
+    "name": "clapscale",
+    "repo": "MuteMuty/clapscale",
+    "path": "clapscale",
+    "worker": "clapscale",
+    "public": false
   }
 ]
