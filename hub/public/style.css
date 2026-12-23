@@ -19,9 +19,62 @@ body {
   --bl-nav-bg: color-mix(in oklab, var(--c-paper) 78%, transparent);
   --bl-nav-star: var(--c-ink);
   --bl-nav-margin: 0rem; /* the pill runs to the header's padding, so all three links fit on a phone */
+  --pill-room: calc(min(var(--space-sm), 12px) * 2 + var(--bl-nav-margin));
+}
+
+/* Large text (e.g. 200% root font size on phones): let the header and folded pill wrap instead
+ * of pushing "Suggest an idea" or "Night log" past the screen edge. At 100% text everything fits
+ * on one row and looks unchanged. */
+.lab-nav:not(.is-compact) {
+  padding-inline: min(var(--gutter), max(20px, 5vw));
+}
+.lab-nav:not(.is-compact) > .bl-nav__bar {
+  flex-wrap: wrap;
+  column-gap: var(--space-xs);
+  row-gap: min(var(--space-xs), 8px);
+}
+.lab-nav:not(.is-compact) > .bl-nav__bar .bl-nav__mark {
+  white-space: normal;
+  min-width: 0;
+  max-width: 100%;
+}
+.lab-nav:not(.is-compact) > .bl-nav__bar .bl-nav__name {
+  max-width: 100%;
+}
+.lab-nav:not(.is-compact) > .bl-nav__bar .bl-nav__links {
+  min-width: 0;
+  max-width: 100%;
+}
+.lab-nav:not(.is-compact) > .bl-nav__bar .bl-nav__links a {
+  white-space: normal;
+}
+.lab-nav.is-compact {
+  padding-inline: min(var(--space-sm), 12px);
+}
+.lab-nav.is-compact > .bl-nav__bar {
+  flex-wrap: wrap;
+  justify-content: center;
+  border-radius: var(--radius-shot);
+}
+.lab-nav.is-compact > .bl-nav__bar .bl-nav__links {
+  min-width: 0;
+  max-width: 100%;
+}
+.lab-nav.is-compact > .bl-nav__bar .bl-nav__links ul {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.lab-nav.is-compact > .bl-nav__bar .bl-nav__links a {
+  white-space: normal;
 }
 
 @media (max-width: 760px) {
+  .lab-nav:not(.is-compact) {
+    padding-top: min(var(--space-20), 20px);
+  }
+  .lab-nav:not(.is-compact) > .bl-nav__bar .bl-nav__cta a {
+    margin-left: 0;
+  }
   /* bl-nav--pill hides section links with display: none above the fold on phones; keep them
    * reachable by keyboard and screen readers, revealing the focused link below the top row. */
   .lab-nav:not(.is-compact) > .bl-nav__bar li:not(.bl-nav__cta) {

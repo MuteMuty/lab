@@ -455,6 +455,57 @@ try {
     await page.close();
   }
 
+  // Large text (200% root font size) on phones: "Suggest an idea" stays on screen and tappable,
+  // nothing in the header clips or overlaps the heading, and there is no sideways scroll (lab#165).
+  for (const path of ["/", "/privacy"]) {
+    for (const viewport of [{ width: 320, height: 640 }, { width: 390, height: 844 }]) {
+      const tag = `large-text ${path} ${viewport.width}px`;
+      const page = await browser.newPage({ viewport, colorScheme: "dark" });
+      await privacySignals(page);
+      await page.goto(new URL(path, base).href, { waitUntil: "networkidle" });
+      await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+      await page.waitForTimeout(200);
+      const top = await page.evaluate(() => {
+        const bar = document.querySelector(".lab-nav > .bl-nav__bar");
+        const mark = bar?.querySelector(".bl-nav__mark");
+        const cta = bar?.querySelector(".bl-nav__cta a");
+        const h1 = document.querySelector("h1");
+        const r = (el: Element | null) => el ? el.getBoundingClientRect() : null;
+        const mr = r(mark), cr = r(cta), br = r(bar), hr = r(h1);
+        return {
+          sw: document.documentElement.scrollWidth,
+          iw: innerWidth,
+          markRight: mr ? Math.round(mr.right) : -1,
+          markLeft: mr ? Math.round(mr.left) : -1,
+          ctaVis: Boolean(cta && cr && getComputedStyle(cta).display !== "none" && cr.width > 20 && cr.height > 20),
+          ctaLeft: cr ? Math.round(cr.left) : -1,
+          ctaRight: cr ? Math.round(cr.right) : -1,
+          barBottom: br ? Math.round(br.bottom) : -1,
+          h1Top: hr ? Math.round(hr.top) : -1,
+        };
+      });
+      if (top.sw > top.iw + 1) fail(`${tag}: horizontal scroll (${top.sw} > ${top.iw})`);
+      if (top.markLeft < 0 || top.markRight > viewport.width) fail(`${tag}: wordmark clipped [${top.markLeft}–${top.markRight}]`);
+      if (!top.ctaVis || top.ctaLeft < 0 || top.ctaRight > viewport.width) fail(`${tag}: "Suggest an idea" off-screen or hidden (${JSON.stringify(top)})`);
+      if (top.h1Top >= 0 && top.barBottom > top.h1Top) fail(`${tag}: header bottom (${top.barBottom}) overlaps h1 top (${top.h1Top})`);
+      await page.evaluate(() => scrollTo(0, 450));
+      await page.waitForTimeout(750);
+      const pill = await page.evaluate(() => {
+        const bar = document.querySelector(".lab-nav > .bl-nav__bar");
+        const br = bar?.getBoundingClientRect();
+        const clipped = [...(bar?.querySelectorAll(".bl-nav__mark, .bl-nav__links a") ?? [])]
+          .filter((el) => getComputedStyle(el).display !== "none" && getComputedStyle(el.parentElement!).display !== "none")
+          .map((el) => ({ text: el.textContent?.trim(), r: el.getBoundingClientRect() }))
+          .filter(({ r }) => !br || r.left < br.left - 1 || r.right > br.right + 1 || r.left < 0 || r.right > innerWidth)
+          .map(({ text, r }) => `${text} [${Math.round(r.left)}–${Math.round(r.right)}]`);
+        return { sw: document.documentElement.scrollWidth, iw: innerWidth, clipped };
+      });
+      if (pill.sw > pill.iw + 1) fail(`${tag} (scrolled): horizontal scroll (${pill.sw} > ${pill.iw})`);
+      for (const c of pill.clipped) fail(`${tag} (scrolled): ${c} clipped`);
+      await page.close();
+    }
+  }
+
   // Usage events (lab#71). Analytics only sends on *.brightloopapps.com, so the hub is served under made-up
   // hostnames: every request to one is answered by the local server, and PostHog's endpoint is answered here,
   // so nothing reaches PostHog and the project cards open a stub. The browser also has to look like a
