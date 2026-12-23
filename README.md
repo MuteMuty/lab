@@ -36,7 +36,7 @@ Every idea, mine or a visitor's, is a GitHub Issue here:
 ## House rules
 
 - No accounts, no ads, and everything runs in the visitor's browser where possible. A project that needs more, such as a server that turns speech into text, says plainly on its page what it sends and what it keeps, and the [privacy note](https://lab.brightloopapps.com/privacy) lists it.
-- Usage is counted cookieless, in PostHog's EU cloud, and only as named events from each project's allow-list, never anything a visitor types, draws or records. Do Not Track and Global Privacy Control are honoured: with either on, no usage events are sent. The [privacy note](https://lab.brightloopapps.com/privacy) lists every one.
+- Usage is counted without cookies in PostHog's EU cloud: named allow-listed events only, with Do Not Track and Global Privacy Control honoured. The [privacy note](https://lab.brightloopapps.com/privacy) lists every event.
 - Performance first: Rust/WASM where it pays off, small fast front-ends everywhere else.
 - Every change is committed, so anything can be rolled back.
 
