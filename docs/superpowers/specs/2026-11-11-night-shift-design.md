@@ -120,7 +120,7 @@ Every lab project repo has a `lab.json` at its root, and the night shift only in
 ```
 
 - `playtest` takes a base URL argument and exits non-zero on failure. It writes screenshots to a folder given by env `PLAYTEST_OUT`, and uses the Brave executable from env `PLAYTEST_BROWSER`.
-- `smoke` paths must return 200 on the live URL. Projects can add a scripted live check.
+- `smoke` paths must return 200 on the live URL. An entry can also name required response headers: `{ "path": "/", "headers": ["content-security-policy"] }`.
 - `nightshift/projects.json` in the lab repo is the **allowlist** of repos and Worker names the night shift may touch. A project not on it doesn't exist as far as the loop is concerned.
 
 ### 5.5 The hub: lab.brightloopapps.com

@@ -37,6 +37,9 @@ node $NS/log.ts note  $DATE "<free text>"
 
 **Deploys** only ever go through `node $NS/deploy.ts`. The guard blocks `wrangler deploy`, `rollback` and `secret`, and remote database commands. If a project needs a secret, open a `needs-erik` issue. Every project's `lab.json` deploy command runs the design system's check first (`"deploy": "npm run check && npx wrangler deploy"`), so a page that breaks the design system's rules never ships. When the check fails, the deploy stops and nothing changes live: send the error back to a builder as a fix round. Never take the check out of a deploy command.
 
+**Live checks.** After a deploy, every path in `lab.json`'s `smoke` must answer 200, or the deploy rolls back. A project can ask for more:
+- **Response headers it must never lose:** write the path as an object, `"smoke": [{ "path": "/", "headers": ["content-security-policy"] }, "/data.json"]`. A missing header fails the smoke test (only the name is checked, not the value).
+
 **Dry run.** If the prompt contains `DRY_RUN=1`, or pre-flight prints `mode: "dry-run"` (a day-shift rehearsal), export `DRY_RUN=1` for every helper call. Then:
 - deploys use `--dry-run`;
 - PRs are closed with the comment "rehearsal", never merged;
@@ -72,6 +75,7 @@ node $NS/preflight.ts > /tmp/ns-preflight.json && cat /tmp/ns-preflight.json   #
 
   Then mark that old log `partial` with `node $NS/log.ts finish <old-date> partial`, and mention it in the report.
 - **A `smoke` result is false** for a launched project: that is priority 1 (spec 5.3). Fix it or roll back before anything else.
+  - **It also says `up: true`:** every path answers, but a response header that `lab.json` requires is gone (`missing` names it). Still priority 1, but don't roll back: run `node $NS/deploy.ts <project>`, and if that fails, send a builder. `--restore` leaves such a site alone and prints the same.
 - **`mode: "maintenance"`:** do steps 2 and 6 only.
 - **Day shift** (`window.kind: "day"`): it's the same checklist as a night. Mention "day shift" in every log step's detail. If tonight's run will find the log already has a day-shift run, that's fine: it adds its own `## Run` section.
 
