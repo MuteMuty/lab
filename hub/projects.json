@@ -27,7 +27,7 @@
     "url": "https://sayfold.brightloopapps.com",
     "repo": "MuteMuty/sayfold",
     "preview": "/previews/sayfold.jpg",
-    "tech": ["TypeScript", "Workers AI", "WebGPU"],
+    "tech": ["TypeScript", "Workers AI", "WebAssembly"],
     "launched": "2026-11-24"
   }
 ]
