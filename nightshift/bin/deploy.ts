@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Deploy a lab project with the scoped Cloudflare key, smoke-test it live,
-// and roll back automatically if the smoke test fails.
+// and roll back automatically if the smoke test, or the project's own post-deploy check, fails.
 // CLI: deploy.ts <project> [--dry-run]                    prints JSON, exit 1 unless ok
 //      deploy.ts <project> --dry-run --dir <worktree>     builds and bundles that folder with wrangler, uploads nothing
 //      deploy.ts <project> --restore
@@ -14,7 +14,7 @@ import { smoke, type SmokeReport } from "./smoke.ts";
 export type Route = { pattern: string; custom_domain?: boolean };
 export type DeployOptions = {
   dryRun?: boolean;
-  contract?: Pick<Contract, "commands" | "worker"> | null;
+  contract?: Pick<Contract, "commands" | "worker" | "url"> | null;
   dir?: string;
   env?: Record<string, string>;
   runner?: Runner;
@@ -32,6 +32,8 @@ export type DeployResult = {
   versionId: string | null;
   previousVersionId: string | null;
   smoke: SmokeReport | null;
+  /** The project's own post-deploy check (lab.json commands.postdeploy), if it has one and it ran. */
+  check?: { ok: boolean; output: string };
   rolledBack: boolean;
   urls?: string[];
   step?: "build" | "deploy" | "smoke";
@@ -86,6 +88,7 @@ const isUp = (r: SmokeReport | null | undefined) => !!(r?.ok || r?.up);
 
 const SMOKE_TRIES = 6;
 const SMOKE_WAIT_MS = 10_000;
+const CHECK_TIMEOUT_MS = 30_000;
 
 export function loadEnvFile(path = ENV_FILE): Record<string, string> {
   const env: Record<string, string> = {};
@@ -147,9 +150,19 @@ export async function deploy(projectName: string, opts: DeployOptions = {}): Pro
   // A new project's *.workers.dev preview URL is only known from wrangler's output.
   result.urls = [...new Set(d.stdout.match(/https:\/\/[^\s]+/g) ?? [])];
 
+  // The project's own check of the live site counts as part of the smoke test (lab#139). It gets no Cloudflare key.
+  const postdeploy = (): boolean => {
+    const command = contract.commands?.postdeploy;
+    if (!command) return true;
+    const url = contract.url.replace(/\/$/, "");
+    const c = runner("sh", ["-c", command.replaceAll("{url}", () => url)], { cwd: dir, env: NO_KEYS, timeout: CHECK_TIMEOUT_MS });
+    result.check = { ok: c.code === 0, output: (c.stdout + c.stderr).trim().slice(-2000) };
+    return result.check.ok;
+  };
   for (let i = 0; i < SMOKE_TRIES; i++) {
     result.smoke = await smokeFn(projectName);
-    if (result.smoke.ok) {
+    const passed = result.smoke.ok && postdeploy();
+    if (passed) {
       rememberGood(stateFile, projectName, result.versionId);
       return { ...result, ok: true };
     }
@@ -160,6 +173,8 @@ export async function deploy(projectName: string, opts: DeployOptions = {}): Pro
     result.rolledBack = rb.code === 0;
     if (rb.code !== 0) result.rollbackError = rb.stderr.slice(-1000);
   }
+  // The last try decides: a check that failed earlier doesn't matter if the smoke test itself failed last.
+  if (result.smoke?.ok && result.check?.ok === false) result.error = "the project's post-deploy check failed (see check.output)";
   return { ...result, step: "smoke" };
 }
 
@@ -186,7 +201,7 @@ export async function restore(projectName: string, opts: DeployOptions = {}): Pr
   return { project: projectName, ok: !!after?.ok, action: "rolled back", versionId: good, needsErik: !isUp(after) };
 }
 
-// Taken out of the environment for a bundle check, which never needs to reach Cloudflare.
+// Taken out of the environment for commands that never need the Cloudflare key: bundle and post-deploy checks.
 const NO_KEYS: NodeJS.ProcessEnv = {
   CLOUDFLARE_API_TOKEN: undefined, CLOUDFLARE_API_KEY: undefined, CLOUDFLARE_ACCOUNT_ID: undefined, CF_API_TOKEN: undefined, CF_API_KEY: undefined,
 };
