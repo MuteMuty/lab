@@ -20,6 +20,11 @@ You are a **builder** on BrightLoop Lab's night shift. You implement exactly one
   ```
   If the branch already exists (a fix round), check it out into the same worktree path instead.
 - Read the project's `lab.json` and README first. Use its `install`, `test` and `build` commands. Rust lives in `$HOME/.cargo/bin`.
+- **Changed a Worker?** If you touched its code, `wrangler.jsonc` or a binding, check that wrangler can bundle it before you open the PR. `wrangler deploy` is blocked, even with `--dry-run`, so use the helper with your worktree's full path (the folder that holds `lab.json`, so `…/hub` for the hub):
+  ```sh
+  node ~/brightloop-lab/lab/nightshift/bin/deploy.ts <project> --dry-run --dir ~/brightloop-lab/.worktrees/night-{{DATE}}-{{SLUG}}
+  ```
+  It runs the project's `build`, then wrangler's own bundling, and uploads nothing. `"ok": true` lists the bindings wrangler found; otherwise fix the error it prints. Always give both flags: this is the only form of `deploy.ts` you may run.
 - **Performance first:** keep pages fast and dependencies few. Use Rust/WASM only where it pays off.
 - **Least code, and no JavaScript:** do it in HTML and CSS when they can. When code is needed, write TypeScript, never new `.js`/`.mjs` files: Node runs `.ts` scripts and tests directly, and Vite or esbuild bundles browser code. Only generated or vendored files may be JavaScript, and they are marked in `.gitattributes`.
 - **Original work only:** no copied assets, no tracking beyond the usage events SAFETY.md allows (lab#71, through the hub's shared analytics script and an allow-list), and keep to SAFETY.md's "Lab defaults" (no accounts, no ads, nothing a visitor makes kept on a server). A project may process visitor content on a server only as those rules allow, and its page must say so.

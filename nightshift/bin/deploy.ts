@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 // Deploy a lab project with the scoped Cloudflare key, smoke-test it live,
 // and roll back automatically if the smoke test fails.
-// CLI: deploy.ts <project> [--dry-run]   prints JSON, exit 1 unless ok
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
-import { join } from "node:path";
+// CLI: deploy.ts <project> [--dry-run]                    prints JSON, exit 1 unless ok
+//      deploy.ts <project> --dry-run --dir <worktree>     builds and bundles that folder with wrangler, uploads nothing
+//      deploy.ts <project> --restore
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { LAB, run, findProject, loadContract, projectDir, type Contract, type Runner } from "./lib.ts";
+import { LAB, run, readJson, findProject, loadContract, projectDir, type Contract, type Project, type Runner } from "./lib.ts";
 import { smoke, type SmokeReport } from "./smoke.ts";
 
 export type Route = { pattern: string; custom_domain?: boolean };
@@ -39,6 +42,10 @@ export type DeployResult = {
 export type RestoreResult = {
   project: string; ok: boolean; action: "none" | "rollback failed" | "rolled back";
   needsErik?: boolean; versionId?: string; error?: string;
+};
+export type BundleResult = {
+  project: string; dir: string; ok: boolean; dryRun: true;
+  step?: "build" | "bundle"; output?: string; error?: string;
 };
 type State = Record<string, { versionId: string; at: string }>;
 
@@ -171,12 +178,63 @@ export async function restore(projectName: string, opts: DeployOptions = {}): Pr
   return { project: projectName, ok: !!after?.ok, action: "rolled back", versionId: good, needsErik: !after?.ok };
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href && process.argv.includes("--restore")) {
-  const r = await restore(process.argv[2]);
-  console.log(JSON.stringify(r, null, 2));
-  process.exitCode = r.ok ? 0 : 1;
-} else if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const r = await deploy(process.argv[2], { dryRun: process.argv.includes("--dry-run") || process.env.DRY_RUN === "1" });
+// Taken out of the environment for a bundle check, which never needs to reach Cloudflare.
+const NO_KEYS: NodeJS.ProcessEnv = {
+  CLOUDFLARE_API_TOKEN: undefined, CLOUDFLARE_API_KEY: undefined, CLOUDFLARE_ACCOUNT_ID: undefined, CF_API_TOKEN: undefined, CF_API_KEY: undefined,
+};
+
+/**
+ * Build `dir` (a worktree's folder with the project's lab.json) and let wrangler bundle it, before anything is
+ * merged (lab#111). It never uploads: the wrangler arguments are fixed here with --dry-run, the project's own
+ * deploy command isn't used, and the Cloudflare key is never read.
+ */
+export function bundleCheck(p: Project, dir: string, runner: Runner = run): BundleResult {
+  const result: BundleResult = { project: p.name, dir, ok: false, dryRun: true };
+  const contract = readJson<Contract | null>(join(dir, "lab.json"), null);
+  if (!contract) return { ...result, error: `no lab.json in ${dir}` };
+  if (contract.name && contract.name !== p.name) return { ...result, error: `${dir} is ${contract.name}, not ${p.name}` };
+  const badRoute = routeProblem(readRoutes(dir), p.subdomain ?? contract.worker ?? p.worker);
+  if (badRoute) return { ...result, error: badRoute };
+
+  if (contract.commands?.build) {
+    const b = runner("sh", ["-c", contract.commands.build], { cwd: dir, env: NO_KEYS });
+    if (b.code !== 0) return { ...result, step: "build", error: (b.stderr || b.stdout).slice(-2000) };
+  }
+  const outdir = mkdtempSync(join(tmpdir(), "nightshift-bundle-"));
+  try {
+    const w = runner("npx", ["wrangler", "deploy", "--dry-run", "--outdir", outdir], { cwd: dir, env: NO_KEYS });
+    if (w.code !== 0) return { ...result, step: "bundle", error: (w.stderr || w.stdout).slice(-2000) };
+    return { ...result, ok: true, output: (w.stdout + w.stderr).trim().slice(-2000) };
+  } finally {
+    rmSync(outdir, { recursive: true, force: true });
+  }
+}
+
+export type Cli =
+  | { mode: "deploy"; project: string; dryRun: boolean }
+  | { mode: "restore"; project: string }
+  | { mode: "bundle"; project: string; dir: string }
+  | { mode: "error"; error: string };
+
+/** `argv` without node and the script. --dir is refused unless it's a dry run: only the main checkout is ever deployed. */
+export function parseCli(argv: string[], env: NodeJS.ProcessEnv): Cli {
+  const project = argv[0]!;
+  const dryRun = argv.includes("--dry-run") || env.DRY_RUN === "1";
+  const restoring = argv.includes("--restore");
+  const at = argv.findIndex((a) => a === "--dir" || a.startsWith("--dir="));
+  if (at < 0) return restoring ? { mode: "restore", project } : { mode: "deploy", project, dryRun };
+  if (!dryRun || restoring) return { mode: "error", error: "--dir only works with --dry-run: a real deploy always uses the project's main checkout" };
+  const dir = argv[at] === "--dir" ? argv[at + 1] : argv[at]!.slice("--dir=".length);
+  if (!dir || dir.startsWith("--")) return { mode: "error", error: "--dir needs a folder" };
+  return { mode: "bundle", project, dir: resolve(dir) };
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  const cli = parseCli(process.argv.slice(2), process.env);
+  const r = cli.mode === "error" ? { ok: false, error: cli.error }
+    : cli.mode === "restore" ? await restore(cli.project)
+    : cli.mode === "bundle" ? bundleCheck(findProject(cli.project), cli.dir)
+    : await deploy(cli.project, { dryRun: cli.dryRun });
   console.log(JSON.stringify(r, null, 2));
   process.exitCode = r.ok ? 0 : 1;
 }
