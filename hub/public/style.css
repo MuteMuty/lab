@@ -180,7 +180,9 @@ body {
   background: transparent; border: 1.5px solid var(--c-rule); border-radius: var(--radius-pill); cursor: pointer;
 }
 .like svg { width: var(--space-18); height: var(--space-18); fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
-.like:hover { border-color: color-mix(in srgb, var(--c-decor) 60%, var(--c-rule)); }
+@media (hover: hover) {
+  .like:hover { border-color: color-mix(in srgb, var(--c-decor) 60%, var(--c-rule)); }
+}
 .like[aria-pressed="true"] { background: color-mix(in srgb, var(--c-decor) 14%, transparent); border-color: color-mix(in srgb, var(--c-decor) 55%, transparent); }
 .like[aria-pressed="true"] svg { fill: var(--c-decor); stroke: var(--c-decor); }
 .like[aria-busy="true"] { cursor: progress; }
