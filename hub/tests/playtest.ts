@@ -456,7 +456,8 @@ try {
   }
 
   // Large text (200% root font size) on phones: "Suggest an idea" stays on screen and tappable,
-  // nothing in the header clips or overlaps the heading, and there is no sideways scroll (lab#165).
+  // focused section links sit below the bar without covering the wordmark or CTA, the scrolled
+  // pill keeps links on one row inside scroll-padding-top, and there is no sideways scroll (lab#165).
   for (const path of ["/", "/privacy"]) {
     for (const viewport of [{ width: 320, height: 640 }, { width: 390, height: 844 }]) {
       const tag = `large-text ${path} ${viewport.width}px`;
@@ -477,9 +478,11 @@ try {
           iw: innerWidth,
           markRight: mr ? Math.round(mr.right) : -1,
           markLeft: mr ? Math.round(mr.left) : -1,
+          markBottom: mr ? Math.round(mr.bottom) : -1,
           ctaVis: Boolean(cta && cr && getComputedStyle(cta).display !== "none" && cr.width > 20 && cr.height > 20),
           ctaLeft: cr ? Math.round(cr.left) : -1,
           ctaRight: cr ? Math.round(cr.right) : -1,
+          ctaBottom: cr ? Math.round(cr.bottom) : -1,
           barBottom: br ? Math.round(br.bottom) : -1,
           h1Top: hr ? Math.round(hr.top) : -1,
         };
@@ -488,22 +491,65 @@ try {
       if (top.markLeft < 0 || top.markRight > viewport.width) fail(`${tag}: wordmark clipped [${top.markLeft}–${top.markRight}]`);
       if (!top.ctaVis || top.ctaLeft < 0 || top.ctaRight > viewport.width) fail(`${tag}: "Suggest an idea" off-screen or hidden (${JSON.stringify(top)})`);
       if (top.h1Top >= 0 && top.barBottom > top.h1Top) fail(`${tag}: header bottom (${top.barBottom}) overlaps h1 top (${top.h1Top})`);
-      await page.evaluate(() => scrollTo(0, 450));
+      for (const href of path === "/" ? ["#play", "#log"] : ["/#play", "/#log"]) {
+        const a = page.locator(`.lab-nav > .bl-nav__bar .bl-nav__links a[href="${href}"]`);
+        await a.focus();
+        const box = await a.boundingBox();
+        const focused = await a.evaluate((el) => document.activeElement === el);
+        if (!focused || !box || box.width < 20 || box.x < 0 || box.x + box.width > viewport.width) {
+          fail(`${tag}: nav link ${href} not reachable by keyboard at 200% (${JSON.stringify(box)})`);
+        } else if (box.y < Math.max(top.markBottom, top.ctaBottom) - 1) {
+          fail(`${tag}: focused ${href} (y=${Math.round(box.y)}) overlaps header (markBottom=${top.markBottom}, ctaBottom=${top.ctaBottom})`);
+        }
+      }
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      await page.evaluate((y) => scrollTo(0, y), path === "/" ? 1200 : 450);
       await page.waitForTimeout(750);
       const pill = await page.evaluate(() => {
         const bar = document.querySelector(".lab-nav > .bl-nav__bar");
         const br = bar?.getBoundingClientRect();
+        const links = [...(bar?.querySelectorAll(".bl-nav__links li:not(.bl-nav__cta) a") ?? [])]
+          .filter((el) => getComputedStyle(el).display !== "none" && getComputedStyle(el.parentElement!).display !== "none")
+          .map((el) => ({ text: el.textContent?.trim(), r: el.getBoundingClientRect() }));
+        const glow = bar?.querySelector(".bl-nav__glow");
+        const gr = glow ? glow.getBoundingClientRect() : null;
+        const glowShown = Boolean(glow && getComputedStyle(glow).display !== "none" && Number(getComputedStyle(glow).opacity) > 0);
         const clipped = [...(bar?.querySelectorAll(".bl-nav__mark, .bl-nav__links a") ?? [])]
           .filter((el) => getComputedStyle(el).display !== "none" && getComputedStyle(el.parentElement!).display !== "none")
           .map((el) => ({ text: el.textContent?.trim(), r: el.getBoundingClientRect() }))
           .filter(({ r }) => !br || r.left < br.left - 1 || r.right > br.right + 1 || r.left < 0 || r.right > innerWidth)
           .map(({ text, r }) => `${text} [${Math.round(r.left)}–${Math.round(r.right)}]`);
-        return { sw: document.documentElement.scrollWidth, iw: innerWidth, clipped };
+        const scrollPad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+        return {
+          sw: document.documentElement.scrollWidth,
+          iw: innerWidth,
+          clipped,
+          barBottom: br ? Math.round(br.bottom) : 0,
+          scrollPad: Math.round(scrollPad),
+          sameRow: links.length < 2 || Math.abs(links[0].r.top - links[1].r.top) < 5,
+          glowTall: Boolean(glowShown && gr && links[0] && gr.height > links[0].r.height + 4),
+        };
       });
       if (pill.sw > pill.iw + 1) fail(`${tag} (scrolled): horizontal scroll (${pill.sw} > ${pill.iw})`);
       for (const c of pill.clipped) fail(`${tag} (scrolled): ${c} clipped`);
+      if (!pill.sameRow) fail(`${tag} (scrolled): pill links stacked across rows`);
+      if (pill.glowTall) fail(`${tag} (scrolled): active highlight spans multiple rows`);
+      if (pill.scrollPad && pill.barBottom > pill.scrollPad) fail(`${tag} (scrolled): pill bottom (${pill.barBottom}) exceeds scroll-padding-top (${pill.scrollPad})`);
       await page.close();
     }
+  }
+
+  // At 744x1133 (iPad mini, <= 760px) unscrolled, no stray active glow or dot shows beside the CTA.
+  {
+    const page = await browser.newPage({ viewport: { width: 744, height: 1133 }, colorScheme: "dark" });
+    await privacySignals(page);
+    await page.goto(base, { waitUntil: "networkidle" });
+    const glowShown = await page.evaluate(() => {
+      const glow = document.querySelector(".lab-nav > .bl-nav__bar .bl-nav__glow");
+      return Boolean(glow && getComputedStyle(glow).display !== "none" && Number(getComputedStyle(glow).opacity) > 0);
+    });
+    if (glowShown) fail("744x1133 unscrolled: stray .bl-nav__glow visible beside CTA");
+    await page.close();
   }
 
   // Usage events (lab#71). Analytics only sends on *.brightloopapps.com, so the hub is served under made-up
@@ -537,7 +583,16 @@ try {
       const events = [];
       await ctx.route((u) => u.hostname === host, async (route) => {
         const u = new URL(route.request().url());
-        await route.fulfill({ response: await route.fetch({ url: new URL(u.pathname + u.search, base).href }) });
+        const url = new URL(u.pathname + u.search, base).href;
+        try {
+          let response;
+          try { response = await route.fetch({ url }); }
+          catch { response = await route.fetch({ url }); }
+          await route.fulfill({ response });
+        } catch (e) {
+          fail(`${label}: local fetch failed for ${url}: ${(e as Error).message}`);
+          await route.abort().catch(() => {});
+        }
       });
       await ctx.route((u) => projectHosts.includes(u.hostname), (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>stub</title>" }));
       await ctx.route((u) => /(^|\.)posthog\.com$/.test(u.hostname), async (route) => {
