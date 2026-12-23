@@ -85,6 +85,8 @@ export function routeProblem(routes: Route[], subdomain: string | undefined): st
 }
 /** Serving, even if a required header is missing. That's what a version needs to be worth rolling back to (lab#177). */
 const isUp = (r: SmokeReport | null | undefined) => !!(r?.ok || r?.up);
+const missingHeaders = (r: SmokeReport) => "the site is up, but required headers are missing: " +
+  r.results.filter((x) => x.missing).map((x) => `${x.path} (${x.missing!.join(", ")})`).join("; ");
 
 const SMOKE_TRIES = 6;
 const SMOKE_WAIT_MS = 10_000;
@@ -189,16 +191,13 @@ export async function restore(projectName: string, opts: DeployOptions = {}): Pr
   const before = await smokeFn(projectName);
   if (before?.ok) return { project: projectName, ok: true, action: "none" };
   // Up, but without a header lab.json asks for: that needs a fixed deploy, and an older version may not have it either.
-  if (isUp(before)) {
-    const missing = before.results.filter((r) => r.missing).map((r) => `${r.path} (${r.missing!.join(", ")})`);
-    return { project: projectName, ok: false, action: "none", error: `the site is up, but required headers are missing: ${missing.join("; ")}` };
-  }
+  if (isUp(before)) return { project: projectName, ok: false, action: "none", error: missingHeaders(before) };
   const good = readState(stateFile)[projectName]?.versionId;
   if (!good) return { project: projectName, ok: false, needsErik: true, action: "none", error: "no known good version to roll back to" };
   const rb = runner("npx", ["wrangler", "rollback", good, "--message", "night shift recovery", "-y"], { cwd: dir, env });
   if (rb.code !== 0) return { project: projectName, ok: false, needsErik: true, action: "rollback failed", error: rb.stderr.slice(-1000) };
   const after = await smokeFn(projectName);
-  return { project: projectName, ok: !!after?.ok, action: "rolled back", versionId: good, needsErik: !isUp(after) };
+  return { project: projectName, ok: !!after?.ok, action: "rolled back", versionId: good, needsErik: !isUp(after), ...(after?.up ? { error: missingHeaders(after) } : {}) };
 }
 
 // Taken out of the environment for commands that never need the Cloudflare key: bundle and post-deploy checks.
