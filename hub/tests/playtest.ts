@@ -552,6 +552,30 @@ try {
     await page.close();
   }
 
+  // At 100% text, the nav bar must stay on one row (<= 46 px) on every animation frame while folding and unfolding.
+  for (const width of [320, 390, 1280]) {
+    const page = await browser.newPage({ viewport: { width, height: 844 }, colorScheme: "dark" });
+    await privacySignals(page);
+    await page.goto(base, { waitUntil: "networkidle" });
+    await page.waitForTimeout(500);
+    for (const [phase, y] of [["fold", 500], ["unfold", 0]] as const) {
+      const maxH = await page.evaluate((targetY) => new Promise<number>((resolve) => {
+        const bar = document.querySelector(".lab-nav > .bl-nav__bar")!;
+        let peak = 0;
+        const t0 = performance.now();
+        scrollTo({ top: targetY, behavior: "instant" });
+        const step = () => {
+          peak = Math.max(peak, Math.round(bar.getBoundingClientRect().height));
+          if (performance.now() - t0 < 900) requestAnimationFrame(step);
+          else resolve(peak);
+        };
+        requestAnimationFrame(step);
+      }), y);
+      if (maxH > 46) fail(`nav ${phase} at ${width}px: bar hit ${maxH}px mid-animation, expected <= 46px`);
+    }
+    await page.close();
+  }
+
   // Usage events (lab#71). Analytics only sends on *.brightloopapps.com, so the hub is served under made-up
   // hostnames: every request to one is answered by the local server, and PostHog's endpoint is answered here,
   // so nothing reaches PostHog and the project cards open a stub. The browser also has to look like a
