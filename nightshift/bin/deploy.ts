@@ -32,8 +32,8 @@ export type DeployResult = {
   versionId: string | null;
   previousVersionId: string | null;
   smoke: SmokeReport | null;
-  /** The project's own post-deploy check (lab.json commands.postdeploy), if it has one and it ran. */
-  check?: { ok: boolean; output: string };
+  /** The project's own post-deploy check (lab.json commands.postdeploy), if it has one and it ran: the last try's result and how many tries ran. */
+  check?: { ok: boolean; output: string; tries: number };
   rolledBack: boolean;
   urls?: string[];
   step?: "build" | "deploy" | "smoke";
@@ -91,6 +91,11 @@ const missingHeaders = (r: SmokeReport) => "the site is up, but required headers
 const SMOKE_TRIES = 6;
 const SMOKE_WAIT_MS = 10_000;
 const CHECK_TIMEOUT_MS = 30_000;
+// How long a failing post-deploy check is retried once the smoke test passes, while the edge finishes spreading the new version.
+const SETTLE_WAIT_MS = 20_000;
+const SETTLE_DEFAULT_S = 180;
+const SETTLE_MAX_S = 300;
+const settleSeconds = (s: unknown) => (typeof s === "number" && s >= 0 ? Math.min(s, SETTLE_MAX_S) : SETTLE_DEFAULT_S);
 
 export function loadEnvFile(path = ENV_FILE): Record<string, string> {
   const env: Record<string, string> = {};
@@ -153,22 +158,33 @@ export async function deploy(projectName: string, opts: DeployOptions = {}): Pro
   result.urls = [...new Set(d.stdout.match(/https:\/\/[^\s]+/g) ?? [])];
 
   // The project's own check of the live site counts as part of the smoke test (lab#139). It gets no Cloudflare key.
-  const postdeploy = (): boolean => {
+  // For a few minutes after a deploy the edge can still serve a mix of old and new files, so a failing check is
+  // retried for a settle window, as long as the smoke test keeps passing. The window counts real time, waits included.
+  const settled = async (): Promise<boolean> => {
     const command = contract.commands?.postdeploy;
     if (!command) return true;
     const url = contract.url.replace(/\/$/, "");
-    const c = runner("sh", ["-c", command.replaceAll("{url}", () => url)], { cwd: dir, env: NO_KEYS, timeout: CHECK_TIMEOUT_MS });
-    result.check = { ok: c.code === 0, output: (c.stdout + c.stderr).trim().slice(-2000) };
-    return result.check.ok;
+    const windowMs = settleSeconds(contract.commands?.postdeploySettleSeconds) * 1000;
+    const started = Date.now();
+    for (let tries = 1, slept = 0; ; tries++) {
+      const c = runner("sh", ["-c", command.replaceAll("{url}", () => url)], { cwd: dir, env: NO_KEYS, timeout: CHECK_TIMEOUT_MS });
+      result.check = { ok: c.code === 0, output: (c.stdout + c.stderr).trim().slice(-2000), tries };
+      if (result.check.ok) return true;
+      if (Math.max(slept, Date.now() - started) + SETTLE_WAIT_MS > windowMs) return false;
+      await sleep(SETTLE_WAIT_MS);
+      slept += SETTLE_WAIT_MS;
+      result.smoke = await smokeFn(projectName);
+      if (!result.smoke.ok) return false;
+    }
   };
   for (let i = 0; i < SMOKE_TRIES; i++) {
     result.smoke = await smokeFn(projectName);
-    const passed = result.smoke.ok && postdeploy();
-    if (passed) {
-      rememberGood(stateFile, projectName, result.versionId);
-      return { ...result, ok: true };
-    }
+    if (result.smoke.ok) break;
     if (i < SMOKE_TRIES - 1) await sleep(SMOKE_WAIT_MS);
+  }
+  if (result.smoke?.ok && (await settled())) {
+    rememberGood(stateFile, projectName, result.versionId);
+    return { ...result, ok: true };
   }
   if (result.previousVersionId && result.wasHealthy) {
     const rb = runner("npx", ["wrangler", "rollback", result.previousVersionId, "--message", "night shift auto-rollback", "-y"], { cwd: dir, env });

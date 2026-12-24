@@ -238,22 +238,57 @@ test("the post-deploy check runs once after the deploy, with the live URL and wi
   assert.equal(JSON.parse(readFileSync(sf, "utf8")).afterstep.versionId, NEXT);
 });
 
-test("a failing post-deploy check rolls back like a failed smoke test", async () => {
+/** A fake sleep that records how long the deploy waited. */
+function sleeper() {
+  const waits: number[] = [];
+  return { waits, total: () => waits.reduce((a, b) => a + b, 0), sleep: async (ms: number) => { waits.push(ms); } };
+}
+
+test("a post-deploy check that keeps failing through the settle window rolls back like a failed smoke test", async () => {
   const { runner, calls, checks } = checkRunner(1);
   const sf = stateFile();
-  const r = await deploy("afterstep", { ...base, contract: checked, runner, stateFile: sf, smokeFn: healthy });
+  const { sleep, total } = sleeper();
+  const r = await deploy("afterstep", { ...base, contract: checked, runner, stateFile: sf, sleep, smokeFn: healthy });
   assert.deepEqual([r.ok, r.step, r.rolledBack, r.check?.ok], [false, "smoke", true, false]);
   assert.match(r.check?.output ?? "", /FAIL \/: Cache-Control/);
   assert.match(r.error ?? "", /post-deploy check/);
-  assert.equal(checks.length, 6);
+  assert.equal(checks.length, 10);
+  assert.equal(r.check?.tries, 10);
+  assert.ok(total() >= 150_000 && total() <= 240_000, `the default window waits about 3 minutes, not ${total()} ms`);
   assert.ok(calls.some((c) => c.includes(`wrangler rollback ${PREV}`)));
   assert.equal(JSON.parse(readFileSync(sf, "utf8")).afterstep.versionId, PREV, "the bad version is never remembered as good");
 });
 
 test("a post-deploy check that passes on a later try (the new version still spreading) is fine", async () => {
-  const { runner, checks } = checkRunner(1, 1, 0);
-  const r = await deploy("afterstep", { ...base, contract: checked, runner, stateFile: stateFile(), smokeFn: healthy });
-  assert.deepEqual([r.ok, r.check?.ok, r.error, checks.length], [true, true, undefined, 3]);
+  const { runner, calls, checks } = checkRunner(1, 1, 0);
+  let smokes = 0;
+  const r = await deploy("afterstep", { ...base, contract: checked, runner, stateFile: stateFile(), smokeFn: async () => (smokes++, { ok: true, results: [] }) });
+  assert.deepEqual([r.ok, r.rolledBack, r.check?.ok, r.check?.tries, r.error, checks.length], [true, false, true, 3, undefined, 3]);
+  assert.equal(smokes, 4, "the smoke test still runs before each retry of the check");
+  assert.ok(!calls.some((c) => c.includes("rollback")));
+});
+
+test("a smoke test that fails during the settle window still rolls back", async () => {
+  const { runner, calls, checks } = checkRunner(1);
+  let n = 0;
+  // healthy before the deploy and right after it, then broken
+  const r = await deploy("afterstep", { ...base, contract: checked, runner, stateFile: stateFile(), smokeFn: async () => ({ ok: ++n <= 3, results: [] }) });
+  assert.deepEqual([r.ok, r.step, r.rolledBack, r.smoke?.ok, r.error], [false, "smoke", true, false, undefined]);
+  assert.equal(checks.length, 2);
+  assert.ok(calls.some((c) => c.includes(`wrangler rollback ${PREV}`)));
+});
+
+test("a project may set its own settle window, capped at 300 seconds", async () => {
+  const run = async (seconds: number) => {
+    const { runner } = checkRunner(1);
+    const { sleep, total } = sleeper();
+    const contract = { ...checked, commands: { ...checked.commands, postdeploySettleSeconds: seconds } };
+    const r = await deploy("afterstep", { ...base, contract, runner, stateFile: stateFile(), sleep, smokeFn: healthy });
+    return [r.rolledBack, r.check?.tries, total()];
+  };
+  assert.deepEqual(await run(60), [true, 4, 60_000]);
+  assert.deepEqual(await run(0), [true, 1, 0]);
+  assert.deepEqual(await run(3600), [true, 16, 300_000]);
 });
 
 test("the post-deploy check waits for a passing smoke test, and a dry run skips it", async () => {
@@ -268,9 +303,11 @@ test("the post-deploy check waits for a passing smoke test, and a dry run skips 
 
 test("without a post-deploy check, nothing extra runs and the result has no check", async () => {
   const { runner, calls } = fakeRunner();
-  const r = await deploy("afterstep", { ...base, runner, smokeFn: healthy });
+  const { sleep, waits } = sleeper();
+  const r = await deploy("afterstep", { ...base, runner, sleep, smokeFn: healthy });
   assert.equal(r.ok, true);
   assert.equal("check" in r, false);
+  assert.deepEqual(waits, []);
   assert.deepEqual(calls, ["npx wrangler deployments list --json", "sh -c npm run build", "sh -c npx wrangler deploy"]);
 });
 

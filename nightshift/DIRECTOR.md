@@ -39,7 +39,7 @@ node $NS/log.ts note  $DATE "<free text>"
 
 **Live checks.** After a deploy, every path in `lab.json`'s `smoke` must answer 200, or the deploy rolls back. A project can ask for more:
 - **Response headers it must never lose:** write the path as an object, `"smoke": [{ "path": "/", "headers": ["content-security-policy"] }, "/data.json"]`. A missing header fails the smoke test (only the name is checked, not the value).
-- **A check of its own:** `"commands": { "postdeploy": "node scripts/check-headers.ts {url}" }`. `deploy.ts` runs it in the project's folder after the smoke test passes, with the live URL for `{url}`. If it exits non-zero or takes over 30 seconds, that counts as a failed smoke test: it's retried, then the deploy rolls back. Its output is in the result's `check`. It must only read the live site.
+- **A check of its own:** `"commands": { "postdeploy": "node scripts/check-headers.ts {url}" }`. `deploy.ts` runs it in the project's folder after the smoke test passes, with the live URL for `{url}`. Each run may take at most 30 seconds. Right after a deploy the edge can still serve a mix of old and new files, so a failing check is retried every 20 seconds for a settle window of 3 minutes (set `"postdeploySettleSeconds"` in `commands` to change it, at most 300), as long as the smoke test keeps passing. If it still fails when the window runs out, that counts as a failed smoke test and the deploy rolls back. The last run's output and the number of tries are in the result's `check`. It must only read the live site.
 
 **Dry run.** If the prompt contains `DRY_RUN=1`, or pre-flight prints `mode: "dry-run"` (a day-shift rehearsal), export `DRY_RUN=1` for every helper call. Then:
 - deploys use `--dry-run`;
