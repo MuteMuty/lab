@@ -51,5 +51,12 @@
     "path": "clapscale",
     "worker": "clapscale",
     "public": false
+  },
+  {
+    "name": "deckprint",
+    "repo": "MuteMuty/deckprint",
+    "path": "deckprint",
+    "worker": "deckprint",
+    "public": false
   }
 ]
