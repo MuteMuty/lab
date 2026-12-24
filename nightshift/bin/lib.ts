@@ -24,7 +24,10 @@ export type Contract = {
   name?: string;
   url: string;
   worker?: string;
-  commands?: Partial<Record<"install" | "test" | "build" | "serve" | "playtest" | "deploy" | "postdeploy" | "maintenance", string>>;
+  commands?: Partial<Record<"install" | "test" | "build" | "serve" | "playtest" | "deploy" | "postdeploy" | "maintenance", string>> & {
+    /** How long a failing postdeploy check is retried after a deploy (default 180, at most 300). */
+    postdeploySettleSeconds?: number;
+  };
   smoke?: SmokePath[];
 };
 
