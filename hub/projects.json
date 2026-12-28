@@ -29,5 +29,15 @@
     "preview": "/previews/sayfold.jpg",
     "tech": ["TypeScript", "Workers AI", "WebAssembly"],
     "launched": "2026-11-24"
+  },
+  {
+    "name": "deckprint",
+    "title": "Deckprint",
+    "tagline": "Shuffle a deck with your finger and watch it become an order no one has ever held.",
+    "url": "https://deckprint.brightloopapps.com",
+    "repo": "MuteMuty/deckprint",
+    "preview": "/previews/deckprint.jpg",
+    "tech": ["TypeScript", "Web Audio", "Web Animations"],
+    "launched": "2026-12-28"
   }
 ]
