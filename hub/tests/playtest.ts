@@ -99,12 +99,15 @@ try {
     // Every project in the data gets a card whose preview actually loads.
     const cards = await page.evaluate(async () => {
       const want = (await (await fetch("/data/projects.json")).json()).map((p) => p.title);
-      await Promise.all([...document.querySelectorAll<HTMLImageElement>(".card img")].map((i) => i.decode().catch(() => {})));
+      // Previews after the first load lazily, so a card's image is only fetched once it's scrolled to.
+      for (const i of document.querySelectorAll<HTMLImageElement>(".card img")) { i.scrollIntoView({ block: "center" }); await i.decode().catch(() => {}); }
+      scrollTo(0, 0);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       const have = [...document.querySelectorAll(".card")].map((c) => ({ title: c.querySelector("h3").textContent, img: c.querySelector("img").naturalWidth, button: c.querySelector(".bl-button")?.textContent }));
       return { want, have };
     });
-    // Each card's main button: the games say Play, Sayfold (a tool) says Try, and a project that's new here says Play.
-    const buttons: Record<string, string> = { Afterstep: "Play Afterstep", Inkchime: "Play Inkchime", Sayfold: "Try Sayfold" };
+    // Each card's main button: the games and toys say Play, Sayfold (a tool) says Try, and a project that's new here says Play.
+    const buttons: Record<string, string> = { Afterstep: "Play Afterstep", Inkchime: "Play Inkchime", Sayfold: "Try Sayfold", Deckprint: "Play Deckprint" };
     for (const t of cards.want) {
       const c = cards.have.find((h) => h.title === t);
       if (!c) fail(`${name}: ${t} card missing`);
@@ -395,14 +398,18 @@ try {
       // Sayfold (lab#109): its events as its allow-list has them, and its live text named with its processor.
       "Sayfold", "Recordings started", "Recordings finished", "30–59 seconds", "otherwise the speech model in your browser.", "Ideas sent", "never the repo, your token, the labels or any of the words",
       "Cloudflare Workers AI", "Deepgram Flux", "Llama 3.3 70B", "doesn't store or log", "to train models", "hash of your IP address", "midnight UTC", "only when you press Send", "cache storage", "Remember on this device", "There are two exceptions. What you say to Sayfold",
-      // Fix round 1: the page-views list, Do Not Track with Sayfold's seconds counter, and browser storage as its own item.
-      "the lab's front page, Afterstep, Inkchime or Sayfold opens", "nothing is counted except the likes you press and, while you use Sayfold's live text, the seconds used against its daily limit (below).",
+      // Fix round 1: Do Not Track with Sayfold's seconds counter, and browser storage as its own item.
+      "nothing is counted except the likes you press and, while you use Sayfold's live text, the seconds used against its daily limit (below).",
       "Kept in your browser. Besides like receipts, Afterstep keeps your progress",
+      // Deckprint (lab#171): the page-views list, its three events as its allow-list has them, and its deck never sent.
+      "the lab's front page, Afterstep, Inkchime, Sayfold or Deckprint opens", "Decks riffled", "riffled the deck for the first time", "Decks shuffled seven times",
+      "judged by the order of its cards rather than the count in a link", "Decks shared", "the share sheet, a copied link or a downloaded picture. Never the deck itself.",
+      "your deck in Deckprint (its order, riffles and colours) or its link",
       "Erik Pahor", "data controller", "hello@brightloopapps.com"]) {
       if (!p.text.includes(must)) fail(`privacy ${name}: doesn't mention "${must}"`);
     }
-    // Lines that stopped being true when Sayfold launched or dropped WebGPU.
-    for (const stale of ["only Afterstep keeps something", "any free text, or anything that identifies you. The one place", "Afterstep or Inkchime", "except the likes you press.", "Besides that, Afterstep", "WebGPU"]) {
+    // Lines that stopped being true when Sayfold launched or dropped WebGPU, or Deckprint launched.
+    for (const stale of ["only Afterstep keeps something", "any free text, or anything that identifies you. The one place", "Afterstep or Inkchime", "except the likes you press.", "Besides that, Afterstep", "WebGPU", "Inkchime or Sayfold opens"]) {
       if (p.text.includes(stale)) fail(`privacy ${name}: still says "${stale}"`);
     }
     // lab#84: when the note was last changed, right under the heading in the lab's date style ("18 Dec 2026"), and who

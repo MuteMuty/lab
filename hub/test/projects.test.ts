@@ -16,10 +16,11 @@ test("a blank or padded verb falls back to Play or is trimmed", () => {
   assert.equal(cta({ title: "Sayfold", action: " Try " }), "Try Sayfold");
 });
 
-test("the games say Play and Sayfold, a tool, says Try", () => {
+test("the games and toys say Play and Sayfold, a tool, says Try", () => {
   const projects: { name: string; title: string; action?: string }[] = JSON.parse(readFileSync(new URL("../projects.json", import.meta.url), "utf8"));
   const by = Object.fromEntries(projects.map((p) => [p.name, cta(p)]));
   assert.equal(by.afterstep, "Play Afterstep");
   assert.equal(by.inkchime, "Play Inkchime");
   assert.equal(by.sayfold, "Try Sayfold");
+  assert.equal(by.deckprint, "Play Deckprint");
 });

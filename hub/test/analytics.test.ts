@@ -113,6 +113,29 @@ test("an Inkchime song link's hash, which holds the drawing, never leaves: addre
   }
 });
 
+test("a Deckprint deck link's hash, which holds the deck's order, never leaves, and deck_shared carries only its method", () => {
+  const allow = { $pageview: {}, play_finished: {}, deck_shared: { method: ["share", "copy", "download"] } } satisfies AllowList;
+  const clean = cleanEvent(allow, "deckprint");
+  const deck = "#7.Kd3fQ9xZ0aL2mN8pR4tV6wY1bC5eG7hJ";
+  for (const [event, method] of [["$pageview", undefined], ["play_finished", undefined], ["deck_shared", "copy"]] as const) {
+    const out = clean({
+      uuid: "u",
+      event,
+      properties: {
+        $current_url: `https://deckprint.brightloopapps.com/${deck}`,
+        $referrer: `https://deckprint.brightloopapps.com/?x=1${deck}`,
+        ...allowed(allow, "deckprint", event, { method, riffles: 7, rising: 18, order: deck, link: `https://deckprint.brightloopapps.com/${deck}` }),
+      },
+    });
+    assert.ok(out, event);
+    assert.equal(out.properties.$current_url, "https://deckprint.brightloopapps.com/");
+    assert.equal(out.properties.$referrer, "https://deckprint.brightloopapps.com/");
+    assert.ok(!JSON.stringify(out).includes(deck.slice(3)), `${event} still holds the deck`);
+    const own = Object.fromEntries(Object.entries(out.properties).filter(([k]) => !k.startsWith("$")));
+    assert.deepEqual(own, method ? { project: "deckprint", method } : { project: "deckprint" });
+  }
+});
+
 test("posthog runs cookieless in the EU with everything but named events off", () => {
   const o = options(ALLOW, "afterstep") as Record<string, unknown>;
   assert.equal(o.api_host, "https://eu.i.posthog.com");
