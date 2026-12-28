@@ -57,6 +57,6 @@
     "repo": "MuteMuty/deckprint",
     "path": "deckprint",
     "worker": "deckprint",
-    "public": false
+    "public": true
   }
 ]
