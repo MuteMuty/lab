@@ -58,5 +58,12 @@
     "path": "deckprint",
     "worker": "deckprint",
     "public": true
+  },
+  {
+    "name": "scrawlroll",
+    "repo": "MuteMuty/scrawlroll",
+    "path": "scrawlroll",
+    "worker": "scrawlroll",
+    "public": false
   }
 ]
